@@ -12,3 +12,9 @@
   Cache-Control: no-cache
 /chem/sw.js
   Cache-Control: no-cache
+/f451/
+  Cache-Control: no-cache
+/f451/index.html
+  Cache-Control: no-cache
+/f451/sw.js
+  Cache-Control: no-cache

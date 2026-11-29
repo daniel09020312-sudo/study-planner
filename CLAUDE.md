@@ -79,6 +79,13 @@ Cloudflare Pages가 로그 없이 실패하면(Deploy failed) 대개 Cloudflare 
 - 넓은 화면(740px 이상, 아이패드): 홈은 두 칸(.hgrid: 왼쪽 .hcl 한 판·모드, 오른쪽 .hcr 한 입·단원), 홈 밖 화면은 홈 위에 뜨는 창(#win > .win-box > .win-in, show()가 나눔). 창 바깥·Esc는 winClose(문제 중이면 그만하기 확인). .win-box는 transform이 있어서 해설 시트(position:fixed)가 창 안에 붙는다.
 - 홈 화면 아이콘: iOS 26~27의 '홈 화면에 추가'는 인터넷 주소의 아이콘을 못 받아 글자 아이콘을 만든다. 그래서 index.html의 apple-touch-icon은 data URI(테마 색 7가지를 줄인 PNG, head의 document.write가 고른 색 하나만 씀)로 넣고, 나중에 JS로 바꾸지 않는다. 사이트 맨 앞 /apple-touch-icon*.png 는 플래너 아이콘(Pages가 없는 파일에 HTML을 돌려주면 안 돼서).
 
+## 한 입 단어 (public/f451/, 사이트의 /f451/)
+- Fahrenheit 451 단어장 프린트(ICPA 11기 VOCA: Part 2 Summary, Part 2 VOCA 70~95, Part 3 Summary 1~8, Part 3 Burning Bright 1~90)로 만든 따로 된 단어 앱. 빌드 없이 `public/f451/`이 원본.
+- `data.js`: `# 단원|이름|짧은 이름|색`, `@ 번호`, `단어 = 뜻`(앞 * 는 프린트 노란 칠, ! 는 Important Quote). 단어 id는 단어+뜻 해시라 같은 단어·뜻은 기록을 같이 씀.
+- `app.js`: 한 판(오답·복습·새 단어), 뜻 고르기·단어 고르기·철자 쓰기(상자 0 뜻, 1 단어, 2 철자), 카드 넘기기, 번개 O/X, 짝 맞추기, 오답 노트, 헷갈리는 단어(깃발), 단어장(검색, 뜻/영어 가리기), 발음(speechSynthesis). 보기는 뜻 조각이 겹치는 단어를 빼고(clash) 품사 비슷한 것으로. 기록은 localStorage `hanip-f451-v1`.
+- 고치면 index.html의 `?v=`와 sw.js의 V·FILES를 올리고, 새 글자를 쓰면 font.woff2를 다시 뽑는다(pyftsubset, vendor/PretendardVariable.woff2, 앱 파일의 모든 글자). 시험 `node dev/tools/t_f451.js`.
+- 플래너 sw.js는 `/f451/`을 건드리지 않는다.
+
 ## 올리면 안 되는 것 (공개 저장소)
 - 기록 파일(planner-data*.json)과 실제 기록을 담은 테스트 데이터
 - 친구들의 실제 이름, Firebase 주소, 초대 링크(#db=...&room=...)
