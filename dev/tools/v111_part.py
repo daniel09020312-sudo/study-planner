@@ -9,7 +9,8 @@ function gaPgBar(V,pin,inV){
   var h='<div class="gapgs" role="group" aria-label="할 것 묶음 고르기"><span>표시할 묶음</span>';
   for(var i=1;i<=GA_PN;i++)h+='<button class="gapg" data-act="ga-pg" data-v="'+i+'" style="--pc:'+GA_PC[i]+'" aria-pressed="'+(cur===i?'true':'false')+'">할 것 '+i+(n[i]?' <b>'+n[i]+'</b>':'')+'</button>';
   return h+'</div>';
-}""")
+}
+var GA_PCX=1;""")
 sub("  var nDone=inV.filter(function(x){return x.g.done;}).length,list=G.hid?out:inV.filter(function(x){return G.f==='left'?!x.g.done:G.f==='done'?x.g.done:true;});",
     "  var pin=gaPin(V),nDone=inV.filter(function(x){return x.g.done;}).length,nPin=inV.filter(function(x){return gaPg(pin[x.k])&&!x.g.done;}).length,list=G.hid?out:inV.filter(function(x){return G.f==='left'?!x.g.done:G.f==='done'?x.g.done:G.f==='pin'?gaPg(pin[x.k])&&!x.g.done:true;});")
 sub("'할 일 '+inV.length+'개, 끝낸 일 '+nDone+'개')", "'할 일 '+inV.length+'개, 끝낸 일 '+nDone+'개'+(nPin?', 할 것 '+nPin+'개':''))")
