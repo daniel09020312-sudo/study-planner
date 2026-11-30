@@ -762,3 +762,8 @@ html,body,button,a,label,input,textarea,select,summary,[data-act]{touch-action:m
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--purple:#B697FF;--purple-s:#2B2142;--teal:#4FD1C8;--teal-s:#123331;--pink:#FF7FB6;--pink-s:#3D1A2A}}
 :root[data-theme="dark"]{--purple:#B697FF;--purple-s:#2B2142;--teal:#4FD1C8;--teal-s:#123331;--pink:#FF7FB6;--pink-s:#3D1A2A}
 .c-purple{--c:var(--purple);--cs:var(--purple-s)}.c-teal{--c:var(--teal);--cs:var(--teal-s)}.c-pink{--c:var(--pink);--cs:var(--pink-s)}
+
+/* 시험 D-day 줄 */
+.exam-d{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:0 0 -4px;padding:9px 12px;border-radius:14px;background:var(--accs);color:var(--ink2);font-size:.82rem;line-height:1.4}
+.exam-d b{flex:none;font-size:1rem;font-weight:800;color:var(--accd)}
+.examd{min-height:38px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;position:static!important;opacity:1!important;pointer-events:auto!important;width:auto}

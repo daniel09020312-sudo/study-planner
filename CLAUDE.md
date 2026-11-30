@@ -74,6 +74,7 @@ Cloudflare Pages가 로그 없이 실패하면(Deploy failed) 대개 Cloudflare 
 - 문제 종류 mc·ox·sq(순서)·mt(짝)·pk(모두 고르기)·tb(표 빈칸, '!제목' '?답')·bd(구조식 조립, 글자 그림의 ? 는 원자 빈칸, ~ ¦ 는 결합 빈칸, a는 읽는 순서)·bg(보기 ㄱㄴㄷ)·so(분류)·cz(문장 빈칸). 설정 > 전체 초기화는 기록을 모두 지우고 설정만 남긴다. 문제 id는 내용의 해시라 문제 글을 고치면 그 문제 기록은 새로 시작한다. 기록은 기기 localStorage `hanip-chem-v1`.
 - 고치면: index.html의 `?v=`와 sw.js의 V·FILES를 함께 올리고, 글자를 새로 썼으면 font.woff2를 다시 뽑는다(pyftsubset, 앱 파일의 모든 글자). 시험 `node dev/tools/t_chem.js`(모든 문제를 정답으로 풀어 채점·넘침·오프라인 확인).
 - 플래너 sw.js는 `/chem/`을 건드리지 않는다(같은 사이트라서).
+- 외운 문제 = 단계 b>=3. 처음 맞히면 2, 틀리면 0, 다시 맞히면 1, 그 뒤로 맞힐 때마다 +1. 다시 나올 때(s.d)가 되기 전에 맞힌 건 단계를 올리지 않음. 시험 날짜(설정, S.set.exam, 기본 2026-12-03)가 14일 안이면 간격 IV_EXAM(10분·3시간·12시간·1일·2일·3일)이고 시험 전날 저녁 8시를 넘지 않게(dueAt), 홈 한 판 위에 D-day 줄(못 외운 문제, 하루 몇 문제).
 - 헷갈리는 문제: 문제 위·해설의 '헷갈려요'(S.mark={id:시각}, 문제 목록 QI에 있는 문제만), 홈 '헷갈리는 문제' 화면(marks)에서 보기·저장 풀기·모아 풀기(startRound('marks')).
 - Claude에게 물어보기: 해설의 단추와 홈 타일 -> 아래에서 올라오는 창(#askp). 문제 정보(qContext: 문제·보기·정답·해설·고른 답)와 대화를 `functions/api/ask.js`(사이트의 /api/ask, Pages 함수, 패키지 없이 Messages API를 직접 SSE로. package.json·SDK를 넣으면 Pages 빌드가 실패했음)로 보내 글로 흘려 받음. 열쇠는 Cloudflare Pages 비밀 값 ANTHROPIC_API_KEY에만. ASK_CODE를 두면 앱 설정 'Claude 질문 코드'(S.set.askCode, 헤더 x-ask-code)가 같은 기기만. 열쇠가 없거나(503 no-key) 실패하면 claude.ai/new?q= 로 여는 링크. 오프라인이면 입력 막음. 답 말풍선은 기기 글꼴.
 - 넓은 화면(740px 이상, 아이패드): 홈은 두 칸(.hgrid: 왼쪽 .hcl 한 판·모드, 오른쪽 .hcr 한 입·단원), 홈 밖 화면은 홈 위에 뜨는 창(#win > .win-box > .win-in, show()가 나눔). 창 바깥·Esc는 winClose(문제 중이면 그만하기 확인). .win-box는 transform이 있어서 해설 시트(position:fixed)가 창 안에 붙는다.

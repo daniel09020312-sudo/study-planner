@@ -7,11 +7,13 @@
   var app = $('#app'), fxl = $('#fx');
   var MIN = 60e3, HOUR = 36e5, DAY = 864e5;
   var IV = [0, 10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
+  // 시험이 2주 안으로 다가오면 간격을 줄이고, 시험 전날 저녁까지는 모두 한 번 더 보게
+  var IV_EXAM = [0, 10 * MIN, 3 * HOUR, 12 * HOUR, DAY, 2 * DAY, 3 * DAY];
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- 저장 ---------- */
   var KEY = 'hanip-chem-v1', S;
-  function fresh() { return { q: {}, days: {}, seen: {}, best: {}, mark: {}, set: { sound: false, vib: true, auto: false, theme: 'auto', big: false, logo: 'red' }, scope: 'all', tip: 0, made: Date.now() }; }
+  function fresh() { return { q: {}, days: {}, seen: {}, best: {}, mark: {}, set: { sound: false, vib: true, auto: false, theme: 'auto', big: false, logo: 'red', exam: '2026-12-03' }, scope: 'all', tip: 0, made: Date.now() }; }
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
   if (!S || !S.q) S = fresh();
   if (S.scope === 'u3') S.scope = 'u2';
@@ -169,6 +171,14 @@
   function dueQs(qs) { var now = Date.now(); return qs.filter(function (q) { var s = S.q[q.id]; return s && s.b > 0 && s.d <= now; }); }
   function wrongQs(qs) { return qs.filter(function (q) { var s = S.q[q.id]; return s && s.b === 0; }); }
 
+  function examAt() { var v = S.set.exam; if (!v || !/^\d{4}-\d\d-\d\d$/.test(v)) return 0; var p = v.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).getTime(); }
+  function examDays() { var e = examAt(); if (!e) return -1; var t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((e - t.getTime()) / DAY); }
+  function examMode() { var d = examDays(); return d >= 0 && d <= 14; }
+  function dueAt(now, b) {
+    if (!examMode()) return now + IV[b];
+    var d = now + IV_EXAM[b], last = examAt() - 4 * HOUR; // 시험 전날 저녁 8시
+    return b > 0 && d > last && now < last ? Math.max(last, now + IV_EXAM[1]) : d;
+  }
   function record(q, ok, retry) {
     var s = S.q[q.id], now = Date.now(), first = !s;
     if (!s) s = S.q[q.id] = { b: 0, d: 0, n: 0, w: 0, l: 0 };
@@ -177,9 +187,10 @@
     if (ok) {
       if (first) s.b = 2;
       else if (retry || s.b === 0) s.b = 1;
-      else s.b = Math.min(6, s.b + 1);
+      else if (now >= s.d) s.b = Math.min(6, s.b + 1);
+      else var early = true; // 다시 나올 때가 되기 전에 맞힌 건 단계를 올리지 않음(다시 나올 때도 그대로)
     } else { s.w++; s.b = 0; }
-    s.d = now + IV[s.b];
+    if (!early) s.d = dueAt(now, s.b);
     S.days[today()] = (S.days[today()] || 0) + 1;
     save();
     return { learned: before < 3 && s.b >= 3, before: before, after: s.b };
@@ -348,6 +359,11 @@
     var tdy = S.days[today()] || 0, stk = streak();
     var unseen = qs.filter(function (q) { return !S.q[q.id]; }).length;
     var sub = due ? '복습할 문제 ' + due + '개가 기다려요' : unseen ? '새 문제 ' + unseen + '개 남았어요' : '모두 외웠어요. 그래도 복습은 계속!';
+    var ed = examDays(), exl = '';
+    if (examMode()) {
+      var left = qs.length - ln, days = Math.max(ed, 1);
+      exl = '<div class="exam-d"><b>' + (ed === 0 ? '시험 날' : 'D-' + ed) + '</b><span>' + (left ? '아직 못 외운 문제 ' + left + '개 · 하루 ' + Math.ceil(left / days) + '문제씩' : '이 범위는 다 외웠어요') + (unseen ? ' · 처음 보는 문제 ' + unseen + '개' : '') + '</span></div>';
+    }
     var bite = biteOfDay();
     var h = '';
     h += '<header class="hhead"><div class="brand"><span class="logo">' + logoSvg() + '</span><div><b>한 입 화학</b><small>화학 반응의 세계</small></div></div>' +
@@ -359,7 +375,7 @@
       '<div class="hstats"><div><b>' + ln + '<small>/' + qs.length + '</small></b><span>완전히 외운 문제</span></div>' +
       '<div><b>' + tdy + '</b><span>오늘 푼 문제</span></div>' +
       '<div><b>' + stk + '<small>일</small></b><span>연속</span></div></div>' +
-      '<button class="big primary" data-act="play" data-mode="mix">' + ic('play') + '<span><b>한 판 하기</b><small>10문제 · 약 2분</small></span></button>' +
+      exl + '<button class="big primary" data-act="play" data-mode="mix">' + ic('play') + '<span><b>한 판 하기</b><small>10문제 · 약 2분</small></span></button>' +
       '<p class="hsub">' + esc(sub) + '</p></section>';
     var nt = nextTrip(), beginner = Object.keys(S.q).length < 25;
     if (nt && beginner) h = h.replace('<section class="hero card">', tripCta(nt, true) + '<section class="hero card">');
@@ -1318,6 +1334,7 @@
       sw('big', '글자 크게', '차에서 볼 때 편하게') +
       '<div class="srow logo-row"><span><b>테마 색</b><small>로고와 앱 색이 함께 바뀌어요. 홈 화면 아이콘은 추가할 때 그림이 고정돼서, 색을 바꾼 뒤 아이콘을 지우고 다시 추가해야 바뀌어요.</small></span><span class="logo-pv">' + logoSvg() + '</span></div><div class="swatches">' + LOGO.map(function (x) { return '<button class="sw-c' + ((S.set.logo || 'red') === x[0] ? ' on' : '') + '" data-act="logo" data-v="' + x[0] + '" style="--c:' + x[2] + '" aria-label="' + x[1] + '"><i></i><span>' + x[1] + '</span></button>'; }).join('') + '</div>' +
       '<div class="srow"><span><b>화면</b><small>밝게, 어둡게, 기기 따라</small></span><div class="seg">' + ['auto', 'light', 'dark'].map(function (v) { return '<button data-act="theme" data-v="' + v + '" class="' + (S.set.theme === v ? 'on' : '') + '">' + { auto: '기기', light: '밝게', dark: '어둡게' }[v] + '</button>'; }).join('') + '</div></div>' +
+      '</div><div class="sets card"><label class="srow"><span><b>시험 날짜</b><small>2주 안으로 다가오면 복습 간격을 줄이고(10분·3시간·12시간·1일…) 시험 전날 저녁까지 모두 한 번 더 나오게 해요.</small></span><input class="examd" type="date" data-exam value="' + esc(S.set.exam || '') + '"></label>' +
       '</div><div class="sets card"><label class="srow"><span><b>Claude 질문 코드</b><small>사이트에 질문 코드를 정해 두었다면 같은 코드를 넣어요. 없으면 비워 둬요.</small></span><input class="askcode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-askcode value="' + esc(S.set.askCode || '') + '" placeholder="없음"></label>' +
       '</div><div class="sets card"><div class="srow"><span><b>내 기록</b><small>푼 문제 ' + total + '개 · 이 기기에만 저장</small></span></div>' +
       '<button class="srow danger" data-act="reset"><span><b>전체 초기화</b><small>푼 기록, 오답 노트, 외운 정도, 탐험 별, 번개 최고 기록을 모두 지워요. 설정은 그대로.</small></span></button></div>' +
@@ -1421,6 +1438,7 @@
   });
   document.addEventListener('input', function (e) { if (e.target.dataset && e.target.dataset.askcode !== undefined) { S.set.askCode = e.target.value.trim(); save(); } });
   document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.exam !== undefined) { S.set.exam = e.target.value; save(); return; }
     var k = e.target.dataset && e.target.dataset.set; if (!k) return;
     S.set[k] = e.target.checked; save(); applyTheme();
     if (k === 'sound' && S.set.sound) SND.ok();
@@ -1484,7 +1502,7 @@
       navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { });
     });
   }
-  window.__chem = { S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
+  window.__chem = { examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
     play: function (list) { R = { mode: 'mix', p: {}, title: 'test', list: list, i: 0, ok: 0, total: 0, combo: 0, maxc: 0, learned: 0, wrong: [], retried: {}, t0: Date.now(), mols: [] }; go('quiz', {}); },
     gen: function () { return MOLPOOL.map(function (k) { return [genMol('name', k), genMol('pick', k)]; }).reduce(function (a, b) { return a.concat(b); }, []).concat(chainQuestions(null)); } };
 })();
