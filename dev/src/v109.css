@@ -30,3 +30,10 @@ html.wbon,html.wbon body{overflow:hidden}
 #wbDock .wbsz i{display:block;border-radius:50%;background:var(--ink)}
 #wbDock .wbsz[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 @media (max-width:699px){#wbDock .wbtop{padding:6px 10px}#wbDock .wbtop small#wbInfo{display:none}#wbDock .wbzoom{display:none}#wbDock .wball{display:none}#wbDock .wbtop{flex-wrap:nowrap}#wbDock .wbtop .btn{padding-inline:10px}#wbDock .wbt span{display:none}#wbDock .wbt{min-width:44px}}
+#wbDock.who .wbstage{cursor:help}
+.wbwho{position:absolute;transform:translate(-50%,calc(-100% - 14px));display:grid;gap:1px;padding:7px 11px 7px 24px;border-radius:12px;background:var(--surface,#fff);color:var(--ink,#111);box-shadow:0 6px 20px rgba(0,0,0,.18);border:1px solid var(--line);white-space:nowrap;pointer-events:none;transition:opacity .35s;max-width:80vw}
+.wbwho i{position:absolute;left:9px;top:11px;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.wbwho b{font-size:13.5px}
+.wbwho small{font-size:11.5px;color:var(--ink-3)}
+.wbwho.none{padding-left:11px;font-size:12.5px;color:var(--ink-2)}
+.wbwho.out{opacity:0}

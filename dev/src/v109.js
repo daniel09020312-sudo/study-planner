@@ -56,7 +56,7 @@ function wbOpen(){
   var d=document.createElement('div');d.id='wbDock';d.setAttribute('role','dialog');d.setAttribute('aria-label','화이트보드');
   var cs=WB_COLORS.map(function(c){return '<button class="wbsw" data-w="color" data-v="'+c+'" style="--c:'+c+'" aria-label="색 '+c+'"></button>';}).join('');
   var sz=WB_SIZES.map(function(x){return '<button class="wbsz" data-w="size" data-v="'+x[0]+'" aria-label="'+x[2]+'"><i style="width:'+(x[1]+3)+'px;height:'+(x[1]+3)+'px"></i></button>';}).join('');
-  var tl=[['p','펜','<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],['h','형광펜','<path d="M5 19h6"/><path d="M8 16l-2-2 9-9 4 4-9 9z"/>'],['e','지우개','<path d="M7 20h12"/><path d="M5 15l8-8 5 5-6 6H8z"/>'],['m','이동','<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>']]
+  var tl=[['p','펜','<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],['h','형광펜','<path d="M5 19h6"/><path d="M8 16l-2-2 9-9 4 4-9 9z"/>'],['e','지우개','<path d="M7 20h12"/><path d="M5 15l8-8 5 5-6 6H8z"/>'],['m','이동','<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'],['i','누가 썼나','<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M10.5 8.5v.01M10.5 10.5v2.5"/>']]
     .map(function(t){return '<button class="wbt" data-w="tool" data-v="'+t[0]+'" aria-label="'+t[1]+'" title="'+t[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+t[2]+'</svg><span>'+t[1]+'</span></button>';}).join('');
   d.innerHTML='<div class="wbtop"><b>화이트보드</b><small id="wbInfo"></small><span class="wbsp"></span><button class="btn small" data-w="undo">되돌리기</button><button class="btn small" data-w="fit">쓴 곳 보기</button><button class="btn small wball" data-w="all">판 전체</button><span class="wbzoom"><button class="btn small" data-w="zout" aria-label="작게">-</button><small id="wbZ">100%</small><button class="btn small" data-w="zin" aria-label="크게">+</button></span>'+(adminId(V)===V.me?'<button class="btn small danger" data-w="clear" id="wbClr">모두 지우기</button>':'')+'<button class="btn small primary" data-w="close">닫기</button></div>'+
     '<div class="wbstage" id="wbStage"><canvas id="wbBase"></canvas><canvas id="wbLive"></canvas><div id="wbTags"></div></div>'+
@@ -86,7 +86,7 @@ function wbUi(){
   d.querySelectorAll('[data-w="tool"]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===WB.tool?'true':'false');});
   d.querySelectorAll('[data-w="color"]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===WB.color?'true':'false');});
   d.querySelectorAll('[data-w="size"]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===WB.size?'true':'false');});
-  d.className=WB.tool==='e'?'erase':WB.tool==='m'?'move':'';
+  d.className=WB.tool==='e'?'erase':WB.tool==='m'?'move':WB.tool==='i'?'who':'';if(WB.tool!=='i'){WB.hl=null;var ow=document.getElementById('wbWho');if(ow)ow.parentNode.removeChild(ow);}
   var z=document.getElementById('wbZ');if(z&&WB.cam)z.textContent=Math.round(WB.cam.z*100)+'%';
   var c=document.getElementById('wbClr');if(c)c.textContent=WB.clr&&Date.now()-WB.clr<4000?'한 번 더 누르면 모두 지움':'모두 지우기';
 }
@@ -137,6 +137,7 @@ function wbDrawNow(){
 function wbLiveDraw(){
   var cv=document.getElementById('wbLive');if(!cv)return;var x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
   if(WB.cur&&WB.cur.pts.length)wbStroke(x,{c:WB.cur.c,w:WB.cur.w,k:WB.cur.k,_pts:WB.cur.pts,_bx:[0,0,0,0]},WB.cam.z*(WB.dpr||1),wbTr());
+  if(WB.hl&&WB.cam){var hz=WB.cam.z*(WB.dpr||1);x.save();x.shadowColor=WB.hl.c||'#333';x.shadowBlur=14*(WB.dpr||1);wbStroke(x,{c:WB.hl.c,w:WB.hl.w*1.6+4/WB.cam.z,k:'p',_pts:wbPts(WB.hl),_bx:WB.hl._bx},hz,wbTr());x.restore();x.globalAlpha=.9;wbStroke(x,WB.hl,hz,wbTr());x.globalAlpha=1;}
   if(WB.er){var p=WB.er,rr=wbErR()*WB.cam.z*(WB.dpr||1);x.beginPath();x.arc(p[0]*(WB.dpr||1),p[1]*(WB.dpr||1),rr,0,7);x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=1.2*(WB.dpr||1);x.stroke();}
 }
 /* 앱 render 뒤: 기록이 바뀌었을 때만 다시 그림 */
@@ -175,6 +176,7 @@ function wbDown(e){
   if(!draw){WB.pan={p:wbPt(e),x:WB.cam.x,y:WB.cam.y};return;}
   e.preventDefault();
   if(WB.tool==='e'){WB.er=wbPt(e);WB.erasing=true;wbErase(wbB(WB.er));wbLiveDraw();return;}
+  if(WB.tool==='i'){wbWho(wbPt(e));return;}
   var V=view();if(!need())return;
   if((WB.list||[]).length>=WB_MAX){flash('화이트보드가 가득 찼습니다(획 '+WB_MAX+'개). 지우개로 정리해 주세요.');return;}
   var sz=WB_SIZES.filter(function(x){return x[0]===WB.size;})[0]||WB_SIZES[1];
@@ -207,6 +209,28 @@ function wbUp(e){
   var ls={id:id,by:s.by,c:s.c,w:s.w,k:s.k,p:s.p,at:s.at};WB.list=(WB.list||[]).concat([ls]);if(WB.seen)WB.seen[id]=1;
   wbDrawNow();WB.undo.push({a:'add',id:id});if(WB.undo.length>200)WB.undo.shift();
   save('wb/'+id,s);
+}
+/* 누가 썼나: 닿은 획 중 가장 위(나중에 쓴) 것의 이름·시각을 그 자리에 띄우고 획을 잠깐 강조 */
+function wbHits(b,r){
+  var hit=[];
+  (WB.list||[]).forEach(function(s){var pts=wbPts(s),bx=s._bx,pad=r+s.w*(s.k==='h'?1.3:.5);if(b[0]<bx[0]-pad||b[0]>bx[2]+pad||b[1]<bx[1]-pad||b[1]>bx[3]+pad)return;
+    for(var i=0;i<pts.length;i++){var p=pts[i],q=pts[i+1]||p,dx=q[0]-p[0],dy=q[1]-p[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((b[0]-p[0])*dx+(b[1]-p[1])*dy)/L)):0,ex=p[0]+t*dx-b[0],ey=p[1]+t*dy-b[1];if(ex*ex+ey*ey<=pad*pad){hit.push(s);return;}}});
+  return hit;
+}
+function wbWho(pt){
+  var V=V0||view(),hit=wbHits(wbB(pt),16/WB.cam.z),box=document.getElementById('wbTags');if(!box)return;
+  var old=document.getElementById('wbWho');if(old)old.parentNode.removeChild(old);
+  WB.hl=null;
+  var t=document.createElement('div');t.id='wbWho';t.className='wbwho';t.style.left=pt[0]+'px';t.style.top=pt[1]+'px';
+  if(!hit.length){t.textContent='여기에는 선이 없습니다';t.classList.add('none');}
+  else{
+    var s=hit[hit.length-1],who=(V.byId[s.by]||{name:'(나간 사람)'}).name,d=new Date(s.at);
+    t.style.setProperty('--c',s.c||'#333');
+    t.innerHTML='<i aria-hidden="true"></i><b>'+esc(who)+(s.by===V.me?' (나)':'')+'</b><small>'+esc(agoLabel(s.at))+' · '+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(s.k==='h'?' · 형광펜':'')+'</small>'+(hit.length>1?'<small>겹친 선 '+hit.length+'개 중 맨 위</small>':'');
+    WB.hl=s;
+  }
+  box.appendChild(t);wbLiveDraw();
+  clearTimeout(WB.whoT);WB.whoT=setTimeout(function(){WB.hl=null;var o=document.getElementById('wbWho');if(o)o.classList.add('out');setTimeout(function(){if(o&&o.parentNode)o.parentNode.removeChild(o);},400);wbLiveDraw();},4000);
 }
 function wbErase(b){
   var r=wbErR(),hit=[];
