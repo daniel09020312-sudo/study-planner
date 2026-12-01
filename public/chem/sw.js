@@ -1,6 +1,6 @@
 /* 한 입 화학: 인터넷이 없어도 열리게. 파일을 바꾸면 V를 올린다. */
-var V = 'hanip-chem-23';
-var FILES = ['./', 'index.html', 'app.css?v=23', 'mol.js?v=23', 'fig.js?v=23', 'data.js?v=23', 'ws.js?v=23', 'ppt.js?v=23', 'redox.js?v=23', 'trip.js?v=23', 'app.js?v=23', 'font.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+var V = 'hanip-chem-24';
+var FILES = ['./', 'index.html', 'app.css?v=24', 'mol.js?v=24', 'fig.js?v=24', 'data.js?v=24', 'ws.js?v=24', 'ppt.js?v=24', 'redox.js?v=24', 'trip.js?v=24', 'app.js?v=24', 'font.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }));
   self.skipWaiting();

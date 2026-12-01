@@ -771,6 +771,10 @@ html,body,button,a,label,input,textarea,select,summary,[data-act]{touch-action:m
 /* 기기 연동 */
 .sync .sybtns{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
 .sync .syjoin{display:flex;gap:8px;padding:0 16px 14px}
-.sync .sycode{flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:18px;letter-spacing:.12em;text-transform:uppercase;position:static!important;opacity:1!important;pointer-events:auto!important}
+.sync .sycode{flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;position:static!important;opacity:1!important;pointer-events:auto!important}
 .sync .sycodebig{margin:0 16px 6px;padding:12px;border-radius:14px;background:var(--accs);color:var(--accd);font-size:1.6rem;font-weight:800;letter-spacing:.14em;text-align:center;font-variant-numeric:tabular-nums}
 .sync .symeta{margin:0 16px 10px;font-size:.78rem;color:var(--ink3)}
+
+.sync .systeps{margin:0 16px 10px;padding-left:18px;font-size:.84rem;line-height:1.55;color:var(--ink2)}
+.sync .systeps li{margin:4px 0}
+.sync .sycode.need{border-color:var(--accd);box-shadow:0 0 0 3px var(--accs)}

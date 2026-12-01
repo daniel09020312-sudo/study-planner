@@ -1318,36 +1318,52 @@
     }).then(function () { SY.busy = false; });
   }
   function syncSoon() { if (!S.sync) return; clearTimeout(SY.t); SY.t = setTimeout(function () { syncNow(false); }, 20000); }
-  function syncMake() {
-    var db = syncDb();
-    if (!db) { toast('먼저 공부방 플래너를 이 기기에서 한 번 열어 주세요'); return; }
+  function syncMake(db) {
+    db = db || syncDb();
+    if (!db) { SY.need = true; show(view); toast('아래 칸에 공부방 플래너 링크를 붙여 넣어요'); return; }
     var r = crypto.getRandomValues(new Uint8Array(8)), c = '';
     for (var i = 0; i < 8; i++) c += SYA[r[i] % SYA.length];
-    S.sync = { c: c, db: db, at: 0 }; saveNow();
+    S.sync = { c: c, db: db, at: 0 }; SY.need = false; saveNow();
     syncNow(false).then(function () { show(view); });
   }
   function syncJoin(code, db) {
     var c = codeNorm(code);
     if (!c) { toast('연동 코드 8자를 확인해 주세요'); return; }
     db = db || syncDb();
-    if (!db) { toast('이 기기에서 저장소를 몰라요. 다른 기기의 연결 링크로 열어 주세요'); return; }
+    if (!db) { toast('코드만으로는 안 돼요. 다른 기기에서 복사한 연동 링크 전체를 붙여 넣어 주세요'); return; }
     S.sync = { c: c, db: db, at: 0 }; saveNow();
     syncNow(true).then(function () { show(view); });
+  }
+  // 붙여 넣은 글: 연동 링크(#sync=저장소.코드), 플래너 링크(#join=저장소, #j=저장소, #db=주소), 저장소 이름, 코드 8자
+  function syncInput(t) {
+    t = String(t || '').trim();
+    if (!t) { toast('연동 링크나 플래너 링크를 붙여 넣어 주세요'); return; }
+    var m = /[#&?]sync=([^&\s]+)/.exec(t);
+    if (m) { var v = decodeURIComponent(m[1]), i = v.lastIndexOf('.'), db = dbNorm(v.slice(0, i)); if (db && codeNorm(v.slice(i + 1))) return syncJoin(v.slice(i + 1), db); }
+    m = /[#&?](?:join|j)=([^&\s]+)/.exec(t) || /[#&?]db=([^&\s]+)/.exec(t);
+    var db2 = m ? dbNorm(decodeURIComponent(m[1])) : dbNorm(t);
+    if (db2) return syncMake(db2);
+    if (codeNorm(t)) return syncJoin(t);
+    toast('알아볼 수 없는 링크예요. 연동 링크나 플래너 링크 전체를 붙여 넣어 주세요');
   }
   function syncLink() { var sy = S.sync; return sy ? location.href.split('#')[0].split('?')[0] + '#sync=' + encodeURIComponent(dbTok(sy.db)) + '.' + sy.c : ''; }
   function syncCard() {
     var sy = S.sync, h = '<div class="sets card sync"><div class="srow"><span><b>기기 연동</b><small>';
     if (!sy) {
-      h += '핸드폰과 패드에서 같은 기록(외운 문제, 오답, 헷갈리는 문제)을 써요. 한 기기에서 코드를 만들고, 다른 기기에서 그 코드를 넣으면 돼요.</small></span></div>' +
-        '<div class="sybtns"><button class="tbtn" data-act="sync-make">연동 코드 만들기</button></div>' +
-        '<div class="syjoin"><input class="sycode" type="text" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드 8자" data-synccode><button class="tbtn" data-act="sync-join">연결</button></div>';
+      var known = !!syncDb();
+      h += '핸드폰과 패드에서 같은 기록(외운 문제, 오답, 헷갈리는 문제)을 써요.</small></span></div>' +
+        '<ol class="systeps">' +
+        '<li><b>처음 기기</b>: ' + (known ? '아래 \'연동 시작\'을 눌러요.' : '공부방 플래너 링크(친구 초대 링크나, 플래너를 열었을 때 주소창의 주소)를 아래 칸에 붙여 넣고 \'연결\'을 눌러요.') + '</li>' +
+        '<li><b>다른 기기</b>: 처음 기기에서 \'연동 링크 복사\'로 받은 링크를 이 칸에 붙여 넣고 \'연결\'을 눌러요.</li></ol>' +
+        (known ? '<div class="sybtns"><button class="tbtn" data-act="sync-make">연동 시작</button></div>' : '') +
+        '<div class="syjoin"><input class="sycode' + (SY.need ? ' need' : '') + '" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="링크 붙여 넣기" data-synccode><button class="tbtn" data-act="sync-join">연결</button></div>';
     } else {
       var t = sy.at ? new Date(sy.at) : null;
-      h += '이 코드를 다른 기기 설정에 넣으면 같은 기록을 써요. 코드는 남에게 알려 주지 마세요.</small></span></div>' +
+      h += '다른 기기에서는 이 앱의 설정 > 기기 연동 칸에 \'연동 링크\'를 붙여 넣어요. 링크는 남에게 보내지 마세요.</small></span></div>' +
         '<div class="sycodebig">' + codeFmt(sy.c) + '</div>' +
         '<p class="symeta">' + (SY.err ? esc(SY.err) : t ? '마지막으로 맞춘 때 ' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) : '아직 맞추지 않았어요') + '</p>' +
-        '<div class="sybtns"><button class="tbtn" data-act="sync-now">지금 맞추기</button><button class="tbtn" data-act="sync-link">연결 링크 복사</button><button class="tbtn danger" data-act="sync-off">연동 끊기</button></div>' +
-        '<p class="symeta">다른 기기에서 공부방 플래너를 연 적이 없으면 코드 대신 연결 링크를 그 기기에서 열어요.</p>';
+        '<div class="sybtns"><button class="tbtn" data-act="sync-link">연동 링크 복사</button><button class="tbtn" data-act="sync-now">지금 맞추기</button><button class="tbtn danger" data-act="sync-off">연동 끊기</button></div>' +
+        '<p class="symeta">홈 화면에 추가한 앱은 사파리와 저장 공간이 따로예요. 그래서 링크를 눌러 열지 말고 앱 안에 붙여 넣어야 해요.</p>';
     }
     return h + '</div>';
   }
@@ -1558,9 +1574,9 @@
       case 'mark': toggleMark(d.id); if (d.rm && view.name === 'marks') show(view); break;
       case 'marks': go('marks'); break;
       case 'sync-make': syncMake(); break;
-      case 'sync-join': syncJoin(($('[data-synccode]') || {}).value); break;
+      case 'sync-join': syncInput(($('[data-synccode]') || {}).value); break;
       case 'sync-now': syncNow(true); break;
-      case 'sync-link': { var lk = syncLink(); (navigator.clipboard ? navigator.clipboard.writeText(lk) : Promise.reject()).then(function () { toast('연결 링크를 복사했어요. 다른 기기에서 열어요'); }, function () { prompt('이 링크를 다른 기기에서 열어요', lk); }); break; }
+      case 'sync-link': { var lk = syncLink(); (navigator.clipboard ? navigator.clipboard.writeText(lk) : Promise.reject()).then(function () { toast('연동 링크를 복사했어요. 다른 기기 앱의 설정 > 기기 연동에 붙여 넣어요'); }, function () { prompt('이 링크를 복사해서 다른 기기 앱의 설정 > 기기 연동에 붙여 넣어요', lk); }); break; }
       case 'sync-off': if (confirm('이 기기의 연동을 끊을까요? 기록은 이 기기에 그대로 남아요.')) { S.sync = null; S.od = {}; saveNow(); show(view); } break;
       case 'ask': askOpen(null); break;
       case 'askq': askOpen(d.id ? QI[d.id] : (R && R.list[R.i]) || null); break;

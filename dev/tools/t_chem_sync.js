@@ -19,11 +19,12 @@ async function rig(ctx) {
   const b = await chromium.launch(); const errs = [];
   const A = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 }); await rig(A);
   const pa = await A.newPage(); pa.on('pageerror', e => errs.push('A ' + e.message));
-  await pa.goto('http://localhost:8143/chem/'); await pa.evaluate(u => localStorage.setItem('gbb_remote', JSON.stringify({ url: u, room: 'r1' })), DB);
-  await pa.reload(); await pa.waitForTimeout(400);
+  await pa.goto('http://localhost:8143/chem/'); await pa.waitForTimeout(400);
   // A: 문제 하나 맞히고 헷갈려요
   const qa = await pa.evaluate(async () => { const C = __chem, q = C.Q.find(x => x.k === 'ox'); C.play([q]); await new Promise(r => setTimeout(r, 50)); document.querySelector('.qhead .mkb').click(); document.querySelector('.oxb.' + (q.a ? 'o' : 'x')).click(); return q.id; });
-  await pa.evaluate(() => __chem.go('settings', {})); await pa.click('[data-act="sync-make"]'); await pa.waitForTimeout(800);
+  // A: 플래너 기록이 없는 홈 화면 앱처럼, 플래너 링크를 붙여 넣어 시작
+  await pa.evaluate(() => __chem.go('settings', {}));
+  await pa.fill('[data-synccode]', 'https://study-planner-2tk.pages.dev/#j=fakeroom.asia-southeast1'); await pa.click('[data-act="sync-join"]'); await pa.waitForTimeout(800);
   const code = (await pa.textContent('.sycodebig')).trim();
   
   await pa.click('[data-act="sync-link"]').catch(() => {});
@@ -32,8 +33,10 @@ async function rig(ctx) {
   const B = await b.newContext({ ...devices['iPad Pro 11'], deviceScaleFactor: 1 }); await rig(B);
   const pb = await B.newPage(); pb.on('pageerror', e => errs.push('B ' + e.message));
   const tok = 'fakeroom.asia-southeast1';
-  const qb = await pb.goto('http://localhost:8143/chem/#sync=' + tok + '.' + code.replace('-', ''));
-  await pb.waitForTimeout(2500);
+  await pb.goto('http://localhost:8143/chem/'); await pb.waitForTimeout(300);
+  await pb.evaluate(() => __chem.go('settings', {}));
+  await pb.fill('[data-synccode]', 'http://localhost:8143/chem/#sync=' + tok + '.' + code.replace('-', '')); await pb.click('[data-act="sync-join"]');
+  await pb.waitForTimeout(1500); await pb.evaluate(() => __chem.go('home', {}));
   const b1 = await pb.evaluate(id => ({ q: !!__chem.S.q[id], mark: __chem.S.mark[id] > 0, code: __chem.S.sync && __chem.S.sync.c, today: document.body.innerText.includes('오늘 푼') }), qa);
   // B: 다른 문제 풀기 + 헷갈려요 풀기 -> 맞추기
   const qb2 = await pb.evaluate(async id => { const C = __chem, q = C.Q.filter(x => x.k === 'ox')[1]; C.play([q]); await new Promise(r => setTimeout(r, 50)); document.querySelector('.oxb.' + (q.a ? 'o' : 'x')).click(); C.S.mark[id] = -Date.now(); await C.syncNow(false); return q.id; }, qa);
