@@ -161,10 +161,11 @@
   function learnedCount(qs) { return qs.filter(function (q) { return box(q.id) >= 3; }).length; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayN(k) { var n = S.days[k] || 0, o = S.od || {}; for (var d in o) n += (o[d] && o[d][k]) || 0; return n; }
   function streak() {
     var n = 0, t = Date.now();
-    if (!S.days[today()]) t -= DAY;
-    while (S.days[dayKey(t)]) { n++; t -= DAY; }
+    if (!dayN(today())) t -= DAY;
+    while (dayN(dayKey(t))) { n++; t -= DAY; }
     return n;
   }
   function noteQs(qs) { return qs.filter(function (q) { var s = S.q[q.id]; return s && s.w > 0; }); }
@@ -183,7 +184,7 @@
     var s = S.q[q.id], now = Date.now(), first = !s;
     if (!s) s = S.q[q.id] = { b: 0, d: 0, n: 0, w: 0, l: 0 };
     var before = s.b;
-    s.n++; s.l = now; s.s = ok ? 1 : 0;
+    s.n++; s.l = now; s.u = now; s.s = ok ? 1 : 0;
     if (ok) {
       if (first) s.b = 2;
       else if (retry || s.b === 0) s.b = 1;
@@ -192,7 +193,7 @@
     } else { s.w++; s.b = 0; }
     if (!early) s.d = dueAt(now, s.b);
     S.days[today()] = (S.days[today()] || 0) + 1;
-    save();
+    save(); syncSoon();
     return { learned: before < 3 && s.b >= 3, before: before, after: s.b };
   }
 
@@ -356,7 +357,7 @@
   var SCREENS = {}, AFTER = {};
   SCREENS.home = function () {
     var qs = scopeQs(), m = mastery(qs), ln = learnedCount(qs), due = dueQs(qs).length + wrongQs(qs).length;
-    var tdy = S.days[today()] || 0, stk = streak();
+    var tdy = dayN(today()), stk = streak();
     var unseen = qs.filter(function (q) { return !S.q[q.id]; }).length;
     var sub = due ? '복습할 문제 ' + due + '개가 기다려요' : unseen ? '새 문제 ' + unseen + '개 남았어요' : '모두 외웠어요. 그래도 복습은 계속!';
     var ed = examDays(), exl = '';
@@ -691,7 +692,7 @@
     return h;
   }
   function canMark(q) { return !!(q && QI[q.id]); }
-  function isMarked(q) { return !!(S.mark && S.mark[q.id]); }
+  function isMarked(q) { return !!(S.mark && S.mark[q.id] > 0); }
   function markBtn(q, big) {
     if (!canMark(q)) return '';
     var on = isMarked(q);
@@ -699,14 +700,14 @@
   }
   function toggleMark(id) {
     S.mark = S.mark || {};
-    if (S.mark[id]) delete S.mark[id]; else S.mark[id] = Date.now();
+    S.mark[id] = S.mark[id] > 0 ? -Date.now() : Date.now(); syncSoon();
     save();
-    var on = !!S.mark[id];
+    var on = S.mark[id] > 0;
     $$('.mkb[data-id="' + id + '"]').forEach(function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? '저장됨' : '헷갈려요'; if (on && !reduced) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); });
     vib(8);
     toast(on ? '헷갈리는 문제에 저장했어요' : '저장을 풀었어요');
   }
-  function markQs() { S.mark = S.mark || {}; return Object.keys(S.mark).map(function (id) { return QI[id]; }).filter(Boolean).sort(function (a, b) { return S.mark[b.id] - S.mark[a.id]; }); }
+  function markQs() { S.mark = S.mark || {}; return Object.keys(S.mark).filter(function (id) { return S.mark[id] > 0; }).map(function (id) { return QI[id]; }).filter(Boolean).sort(function (a, b) { return S.mark[b.id] - S.mark[a.id]; }); }
   function questionHtml(q) {
     var t = q.topic, h = '<div class="qhead">' + (q.les ? '<span class="qtag trip">탐험 · ' + esc(R && R.trip ? R.trip.name : '') + '</span>' : q.src ? '<span class="qws ppt">PPT ' + esc(q.src) + '</span>' : q.ws ? '<span class="qws">탐구활동 ' + esc(q.ws) + '</span>' : '<span class="qtag">' + esc(t.hidden ? '연결' : t.name) + '</span>') + '<span class="qkind">' + kindLabel(q.k) + '</span>' + (q.les || S.q[q.id] ? '' : '<span class="qnew">처음</span>') + markBtn(q) + '</div>';
     h += '<h2 class="qq' + (q.q.length > 70 ? ' long' : '') + '">' + fmt(q.q) + '</h2>' + extrasHtml(q);
@@ -1214,8 +1215,8 @@
     return h + '</div><p class="foot">지워도 복습 일정은 그대로예요. 다시 틀리면 다시 들어와요.</p>';
   };
   function wdel(ids) {
-    ids.forEach(function (id) { if (S.q[id]) S.q[id].w = 0; });
-    save();
+    ids.forEach(function (id) { if (S.q[id]) { S.q[id].w = 0; S.q[id].u = Date.now(); } });
+    save(); syncSoon();
   }
 
   SCREENS.marks = function () {
@@ -1230,6 +1231,141 @@
     }).join('');
     return h + '</div>';
   };
+
+  /* ---------- 기기 연동 (핸드폰·패드) ----------
+     연동 코드 8자 -> 공부방 플래너와 같은 Firebase의 rooms/chemsync-<SHA-256 앞 24자>에 기록 한 벌.
+     열 때·다른 앱에서 돌아올 때·풀고 20초 뒤·나갈 때 받아서 합치고(문제마다 더 나중에 바뀐 것) 다시 올림. */
+  if (!S.dev) { S.dev = Math.random().toString(36).slice(2, 10); save(); }
+  var SYA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', SY = { busy: false, t: 0, err: '' };
+  function syncDb() {
+    if (S.sync && S.sync.db) return S.sync.db;
+    var c = [];
+    try { var r = JSON.parse(localStorage.getItem('gbb_remote') || 'null'); if (r && r.url) c.push(r.url); } catch (e) { }
+    try { (JSON.parse(localStorage.getItem('gbb_rooms') || '[]') || []).forEach(function (x) { if (x && x.url) c.push(x.url); }); } catch (e) { }
+    for (var i = 0; i < c.length; i++) { var u = dbNorm(c[i]); if (u) return u; }
+    return '';
+  }
+  function dbNorm(t) {
+    t = String(t || '').trim().replace(/\/+$/, '');
+    if (/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(t)) return t;
+    if (/^[a-z0-9-]+\.[a-z0-9-]+$/i.test(t)) { var p = t.split('.'); return 'https://' + p[0] + '-default-rtdb.' + p[1] + '.firebasedatabase.app'; }
+    return '';
+  }
+  function dbTok(u) { var m = /^https:\/\/([a-z0-9-]+)-default-rtdb\.([a-z0-9-]+)\.firebasedatabase\.app$/i.exec(u || ''); return m ? m[1] + '.' + m[2] : u; }
+  function codeNorm(c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/I/g, '1'); return c.length === 8 ? c : ''; }
+  function codeFmt(c) { return c.slice(0, 4) + '-' + c.slice(4); }
+  function syncUrl(sy) {
+    var b = new TextEncoder().encode('hanip-chem-sync:' + sy.c);
+    return crypto.subtle.digest('SHA-256', b).then(function (h) {
+      var x = Array.prototype.map.call(new Uint8Array(h), function (v) { return ('0' + v.toString(16)).slice(-2); }).join('').slice(0, 24);
+      return sy.db + '/rooms/chemsync-' + x + '.json';
+    });
+  }
+  function syncPack() {
+    var dd = {}; for (var k in S.od || {}) dd[k] = S.od[k]; dd[S.dev] = S.days;
+    return { v: 1, at: Date.now(), by: S.dev, rst: S.rst || 0, q: S.q, mark: S.mark || {}, seen: S.seen, best: S.best, trip: S.trip || {}, dd: dd };
+  }
+  function tm(x) { return x ? (x.u || x.l || 0) : 0; }
+  function syncMerge(R) {
+    if (!R || typeof R !== 'object') return false;
+    var ch = false, k;
+    var rst = Math.max(S.rst || 0, R.rst || 0);
+    if (rst > (S.rst || 0)) { S.rst = rst; ch = true; }
+    var rq = R.q || {};
+    for (k in rq) { var r = rq[k]; if (r && tm(r) >= rst && tm(r) > tm(S.q[k])) { S.q[k] = r; ch = true; } }
+    if (rst) for (k in S.q) if (tm(S.q[k]) < rst) { delete S.q[k]; ch = true; }
+    S.mark = S.mark || {};
+    for (k in R.mark || {}) { var v = R.mark[k]; if (Math.abs(v) > Math.abs(S.mark[k] || 0)) { S.mark[k] = v; ch = true; } }
+    for (k in R.seen || {}) if (R.seen[k] && (!S.seen[k] || R.seen[k] < S.seen[k])) { S.seen[k] = R.seen[k]; ch = true; }
+    for (k in R.best || {}) if ((R.best[k] || 0) > (S.best[k] || 0)) { S.best[k] = R.best[k]; ch = true; }
+    S.trip = S.trip || {};
+    for (k in R.trip || {}) { var t = R.trip[k]; if (t && (!S.trip[k] || t.star > S.trip[k].star)) { S.trip[k] = t; ch = true; } }
+    var od = {}; for (k in R.dd || {}) if (k !== S.dev) od[k] = R.dd[k];
+    if (JSON.stringify(od) !== JSON.stringify(S.od || {})) { S.od = od; ch = true; }
+    return ch;
+  }
+  function syncNow(manual) {
+    var sy = S.sync;
+    if (!sy || SY.busy) return Promise.resolve();
+    if (navigator.onLine === false) { if (manual) toast('인터넷에 연결되면 맞출게요'); return Promise.resolve(); }
+    SY.busy = true; SY.err = '';
+    var changed = false;
+    function round(url, n) {
+      // ETag(동시에 두 기기가 올릴 때 덮어쓰기 막기)이 막히는 브라우저면 그냥 받기
+      var get = SY.noTag ? fetch(url, { cache: 'no-store' }) : fetch(url, { headers: { 'X-Firebase-ETag': 'true' }, cache: 'no-store' }).catch(function () { SY.noTag = true; return fetch(url, { cache: 'no-store' }); });
+      return get.then(function (res) {
+        if (!res.ok) throw new Error('get ' + res.status);
+        var tag = res.headers.get('ETag');
+        return res.json().then(function (R) {
+          if (syncMerge(R)) changed = true;
+          var h = { 'content-type': 'application/json' }; if (tag) h['if-match'] = tag;
+          var put = function (hh) { return fetch(url, { method: 'PUT', headers: hh, body: JSON.stringify(syncPack()) }); };
+          return put(h).catch(function () { SY.noTag = true; return put({ 'content-type': 'application/json' }); }).then(function (p) {
+            if (p.status === 412 && n < 3) return round(url, n + 1);
+            if (!p.ok) throw new Error('put ' + p.status);
+          });
+        });
+      });
+    }
+    return syncUrl(sy).then(function (url) { return round(url, 0); }).then(function () {
+      sy.at = Date.now(); saveNow();
+      if (manual) toast('다른 기기와 기록을 맞췄어요');
+      if (changed && view && /^(home|settings|marks|wrong|notes|topic|trips)$/.test(view.name)) show(view);
+      else if (view && view.name === 'settings') show(view);
+    }).catch(function (e) {
+      SY.err = '기록을 맞추지 못했어요. 잠시 뒤 다시 시도해요.';
+      if (manual) toast(SY.err);
+    }).then(function () { SY.busy = false; });
+  }
+  function syncSoon() { if (!S.sync) return; clearTimeout(SY.t); SY.t = setTimeout(function () { syncNow(false); }, 20000); }
+  function syncMake() {
+    var db = syncDb();
+    if (!db) { toast('먼저 공부방 플래너를 이 기기에서 한 번 열어 주세요'); return; }
+    var r = crypto.getRandomValues(new Uint8Array(8)), c = '';
+    for (var i = 0; i < 8; i++) c += SYA[r[i] % SYA.length];
+    S.sync = { c: c, db: db, at: 0 }; saveNow();
+    syncNow(false).then(function () { show(view); });
+  }
+  function syncJoin(code, db) {
+    var c = codeNorm(code);
+    if (!c) { toast('연동 코드 8자를 확인해 주세요'); return; }
+    db = db || syncDb();
+    if (!db) { toast('이 기기에서 저장소를 몰라요. 다른 기기의 연결 링크로 열어 주세요'); return; }
+    S.sync = { c: c, db: db, at: 0 }; saveNow();
+    syncNow(true).then(function () { show(view); });
+  }
+  function syncLink() { var sy = S.sync; return sy ? location.href.split('#')[0].split('?')[0] + '#sync=' + encodeURIComponent(dbTok(sy.db)) + '.' + sy.c : ''; }
+  function syncCard() {
+    var sy = S.sync, h = '<div class="sets card sync"><div class="srow"><span><b>기기 연동</b><small>';
+    if (!sy) {
+      h += '핸드폰과 패드에서 같은 기록(외운 문제, 오답, 헷갈리는 문제)을 써요. 한 기기에서 코드를 만들고, 다른 기기에서 그 코드를 넣으면 돼요.</small></span></div>' +
+        '<div class="sybtns"><button class="tbtn" data-act="sync-make">연동 코드 만들기</button></div>' +
+        '<div class="syjoin"><input class="sycode" type="text" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드 8자" data-synccode><button class="tbtn" data-act="sync-join">연결</button></div>';
+    } else {
+      var t = sy.at ? new Date(sy.at) : null;
+      h += '이 코드를 다른 기기 설정에 넣으면 같은 기록을 써요. 코드는 남에게 알려 주지 마세요.</small></span></div>' +
+        '<div class="sycodebig">' + codeFmt(sy.c) + '</div>' +
+        '<p class="symeta">' + (SY.err ? esc(SY.err) : t ? '마지막으로 맞춘 때 ' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) : '아직 맞추지 않았어요') + '</p>' +
+        '<div class="sybtns"><button class="tbtn" data-act="sync-now">지금 맞추기</button><button class="tbtn" data-act="sync-link">연결 링크 복사</button><button class="tbtn danger" data-act="sync-off">연동 끊기</button></div>' +
+        '<p class="symeta">다른 기기에서 공부방 플래너를 연 적이 없으면 코드 대신 연결 링크를 그 기기에서 열어요.</p>';
+    }
+    return h + '</div>';
+  }
+  (function () {
+    var m = /^#sync=([^&]+)$/.exec(location.hash || '');
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    var v = decodeURIComponent(m[1]), i = v.lastIndexOf('.'), db = dbNorm(v.slice(0, i)), c = v.slice(i + 1);
+    if (db && codeNorm(c)) setTimeout(function () { syncJoin(c, db); }, 600);
+  })();
+  setTimeout(function () { syncNow(false); }, 1500);
+  var syVis = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (!S.sync) return;
+    if (document.hidden) { clearTimeout(SY.t); syncNow(false); }
+    else if (Date.now() - syVis > 20000) { syVis = Date.now(); syncNow(false); }
+  });
+  window.addEventListener('online', function () { syncNow(false); });
 
   /* ---------- Claude에게 물어보기 ---------- */
   var ASK = { msgs: [], q: null, busy: false };
@@ -1334,7 +1470,7 @@
       sw('big', '글자 크게', '차에서 볼 때 편하게') +
       '<div class="srow logo-row"><span><b>테마 색</b><small>로고와 앱 색이 함께 바뀌어요. 홈 화면 아이콘은 추가할 때 그림이 고정돼서, 색을 바꾼 뒤 아이콘을 지우고 다시 추가해야 바뀌어요.</small></span><span class="logo-pv">' + logoSvg() + '</span></div><div class="swatches">' + LOGO.map(function (x) { return '<button class="sw-c' + ((S.set.logo || 'red') === x[0] ? ' on' : '') + '" data-act="logo" data-v="' + x[0] + '" style="--c:' + x[2] + '" aria-label="' + x[1] + '"><i></i><span>' + x[1] + '</span></button>'; }).join('') + '</div>' +
       '<div class="srow"><span><b>화면</b><small>밝게, 어둡게, 기기 따라</small></span><div class="seg">' + ['auto', 'light', 'dark'].map(function (v) { return '<button data-act="theme" data-v="' + v + '" class="' + (S.set.theme === v ? 'on' : '') + '">' + { auto: '기기', light: '밝게', dark: '어둡게' }[v] + '</button>'; }).join('') + '</div></div>' +
-      '</div><div class="sets card"><label class="srow"><span><b>시험 날짜</b><small>2주 안으로 다가오면 복습 간격을 줄이고(10분·3시간·12시간·1일…) 시험 전날 저녁까지 모두 한 번 더 나오게 해요.</small></span><input class="examd" type="date" data-exam value="' + esc(S.set.exam || '') + '"></label>' +
+      '</div>' + syncCard() + '<div class="sets card"><label class="srow"><span><b>시험 날짜</b><small>2주 안으로 다가오면 복습 간격을 줄이고(10분·3시간·12시간·1일…) 시험 전날 저녁까지 모두 한 번 더 나오게 해요.</small></span><input class="examd" type="date" data-exam value="' + esc(S.set.exam || '') + '"></label>' +
       '</div><div class="sets card"><label class="srow"><span><b>Claude 질문 코드</b><small>사이트에 질문 코드를 정해 두었다면 같은 코드를 넣어요. 없으면 비워 둬요.</small></span><input class="askcode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-askcode value="' + esc(S.set.askCode || '') + '" placeholder="없음"></label>' +
       '</div><div class="sets card"><div class="srow"><span><b>내 기록</b><small>푼 문제 ' + total + '개 · 이 기기에만 저장</small></span></div>' +
       '<button class="srow danger" data-act="reset"><span><b>전체 초기화</b><small>푼 기록, 오답 노트, 외운 정도, 탐험 별, 번개 최고 기록을 모두 지워요. 설정은 그대로.</small></span></button></div>' +
@@ -1421,6 +1557,11 @@
       case 'wsbg': startRound('bg'); break;
       case 'mark': toggleMark(d.id); if (d.rm && view.name === 'marks') show(view); break;
       case 'marks': go('marks'); break;
+      case 'sync-make': syncMake(); break;
+      case 'sync-join': syncJoin(($('[data-synccode]') || {}).value); break;
+      case 'sync-now': syncNow(true); break;
+      case 'sync-link': { var lk = syncLink(); (navigator.clipboard ? navigator.clipboard.writeText(lk) : Promise.reject()).then(function () { toast('연결 링크를 복사했어요. 다른 기기에서 열어요'); }, function () { prompt('이 링크를 다른 기기에서 열어요', lk); }); break; }
+      case 'sync-off': if (confirm('이 기기의 연동을 끊을까요? 기록은 이 기기에 그대로 남아요.')) { S.sync = null; S.od = {}; saveNow(); show(view); } break;
       case 'ask': askOpen(null); break;
       case 'askq': askOpen(d.id ? QI[d.id] : (R && R.list[R.i]) || null); break;
       case 'askx': askClose(); break;
@@ -1432,7 +1573,7 @@
       case 'theme': S.set.theme = d.v; save(); applyTheme(); show(view); break;
       case 'reset':
         if (!confirm('정말 전체 초기화할까요? 푼 기록, 오답 노트, 탐험 별이 모두 지워지고 되돌릴 수 없어요.')) break;
-        (function () { var keep = S.set; S = fresh(); S.set = keep; window.__chem.S = S; saveNow(); toast('전체 초기화했어요. 처음부터 시작해요'); go('home', {}, true); })();
+        (function () { var keep = S.set, sy = S.sync, dev = S.dev; S = fresh(); S.set = keep; S.sync = sy; S.dev = dev; S.rst = Date.now(); syncSoon(); window.__chem.S = S; saveNow(); toast('전체 초기화했어요. 처음부터 시작해요'); go('home', {}, true); })();
         break;
     }
   });
@@ -1502,7 +1643,7 @@
       navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { });
     });
   }
-  window.__chem = { examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
+  window.__chem = { syncNow: syncNow, syncMerge: syncMerge, syncPack: syncPack, examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
     play: function (list) { R = { mode: 'mix', p: {}, title: 'test', list: list, i: 0, ok: 0, total: 0, combo: 0, maxc: 0, learned: 0, wrong: [], retried: {}, t0: Date.now(), mols: [] }; go('quiz', {}); },
     gen: function () { return MOLPOOL.map(function (k) { return [genMol('name', k), genMol('pick', k)]; }).reduce(function (a, b) { return a.concat(b); }, []).concat(chainQuestions(null)); } };
 })();
