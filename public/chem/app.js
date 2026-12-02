@@ -390,6 +390,7 @@
       mode('chains', 'chain', '이야기 줄', '개념을 이어서 보기', '') +
       mode('wrong', 'redo', '오답 노트', noteQs(qs).length ? noteQs(qs).length + '개' : '틀린 문제 다시', noteQs(qs).some(function (q) { return S.q[q.id].b === 0; }) ? 'hot' : '') +
       mode('notes', 'book', '개념 노트', 'PPT 내용 전부', '') +
+      mode('hard', 'flame', '어려운 문제만', (function () { var hq = hardQs(qs), left = hq.filter(function (q) { var s = S.q[q.id]; return !s || s.b < 3; }).length; return hq.length + '문제 · 못 외운 ' + left; })(), 'hot') +
       mode('marks', 'mark', '헷갈리는 문제', markQs().length ? '저장 ' + markQs().length + '개' : '눌러서 모아 두기', '') +
       mode('ask', 'chat', 'Claude에게 물어보기', '궁금한 걸 바로', '') +
       '</section>';
@@ -583,6 +584,7 @@
     else if (mode === 'trip') { var tr = TRI[p.id]; list = tr.steps.slice(); title = tr.name; tr.steps.forEach(function (q) { q._o = q._l = q._r = q._bank = null; }); }
     else if (mode === 'ws') { list = Q.filter(function (q) { return q.wa === p.a; }).sort(function (a, b) { return wsCmp(a.ws, b.ws); }); title = '탐구활동 ' + p.a; }
     else if (mode === 'cz') { var czs = Q.filter(function (q) { return q.k === 'cz' && inScope(q); }); czs.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); }); list = shuffle(czs.slice(0, 20)).slice(0, 10); title = 'PPT 문장'; }
+    else if (mode === 'hard') { list = shuffle(buildHard(12)); title = '어려운 문제만'; }
     else if (mode === 'marks') { list = shuffle(markQs()).slice(0, 12); title = '헷갈리는 문제'; }
     else if (mode === 'bg') { list = shuffle(Q.filter(function (q) { return q.k === 'bg' && inScope(q); })).slice(0, 8); title = '보기 문제'; }
     else list = [];
@@ -706,6 +708,35 @@
     $$('.mkb[data-id="' + id + '"]').forEach(function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? '저장됨' : '헷갈려요'; if (on && !reduced) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); });
     vib(8);
     toast(on ? '헷갈리는 문제에 저장했어요' : '저장을 풀었어요');
+  }
+  /* 어려운 문제: 문제 모양(빈칸 여러 개·표·조립·순서·보기 ㄱㄴㄷ)과 지엽적인 내용(연도·값·예외·PPT 예시), 그리고 내 기록(틀린 적, 헷갈려요)으로 점수 */
+  function ansStr(q) {
+    var a = [];
+    if (q.k === 'mc') a.push(q.a); else if (q.k === 'cz' || q.k === 'pk' || q.k === 'bd') a = a.concat(q.a); else if (q.k === 'sq') a = a.concat(q.s);
+    else if (q.k === 'mt') q.p.forEach(function (x) { a.push(x[0], x[1]); }); else if (q.k === 'tb') a = a.concat(tbBlanks(q));
+    else if (q.k === 'bg' || q.k === 'so') q.items.forEach(function (x) { a.push(x[0]); });
+    return a.map(function (x) { return typeof x === 'string' ? x : ''; }).join(' ');
+  }
+  function numText(s) { return String(s || '').replace(/`[^`]*`/g, ' ').replace(/[A-Z][a-z]?\d+/g, ' ').replace(/[㉠-㉯①-⑳ⓐ-ⓩ]/g, ' '); }
+  var HARD_W = { cz: 2, tb: 2, bd: 2, bg: 2, sq: 2, pk: 2, mt: 1, so: 1, mc: 0, ox: 0 };
+  function hardBase(q) {
+    if (q._hb != null) return q._hb;
+    var h = HARD_W[q.k] || 0, ans = ansStr(q), all = (q.q || '') + ' ' + (q.cs || '') + ' ' + ans;
+    if (q.k === 'cz' && q.a.length >= 3) h++;
+    if (q.k === 'sq' && q.s.length >= 6) h++;
+    if (/\d/.test(numText(ans + ' ' + (q.k === 'cz' ? q.cs : '')))) h += 2; // 연도·전압·전위·% 같은 값
+    if (/예외|개발시기|개발 배경|한계|장점|PPT 예시|PPT 그림|PPT에 나온|PPT의|사진|약\s?\d|매장량|범용성|ESS|LFP|전고체|나트륨이온|BTB|빙정석|찌꺼기|평균/.test(all)) h += 2;
+    if (q.ws) h++;
+    return (q._hb = h);
+  }
+  function hardScore(q) { var s = S.q[q.id], h = hardBase(q); if (s && s.w) h += 2 + Math.min(s.w, 3); if (S.mark && S.mark[q.id] > 0) h += 3; return h; }
+  var HARD_CUT = 3;
+  function hardQs(qs) { return qs.filter(function (q) { return !q.topic.hidden && hardScore(q) >= HARD_CUT; }); }
+  function buildHard(n) {
+    var pool = hardQs(Q.filter(inScope)), now = Date.now();
+    var rank = function (q) { var s = S.q[q.id]; return !s ? 1 : s.b === 0 ? 0 : s.b >= 3 && s.d > now ? 3 : 2; }; // 틀린 것, 처음 보는 것, 아직 못 외운 것, 외운 것 순
+    return pool.map(function (q) { return [q, rank(q), Math.random() - hardScore(q) * 0.15]; })
+      .sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).slice(0, n).map(function (x) { return x[0]; });
   }
   function markQs() { S.mark = S.mark || {}; return Object.keys(S.mark).filter(function (id) { return S.mark[id] > 0; }).map(function (id) { return QI[id]; }).filter(Boolean).sort(function (a, b) { return S.mark[b.id] - S.mark[a.id]; }); }
   function questionHtml(q) {
@@ -1573,6 +1604,7 @@
       case 'wsbg': startRound('bg'); break;
       case 'mark': toggleMark(d.id); if (d.rm && view.name === 'marks') show(view); break;
       case 'marks': go('marks'); break;
+      case 'hard': startRound('hard'); break;
       case 'sync-make': syncMake(); break;
       case 'sync-join': syncInput(($('[data-synccode]') || {}).value); break;
       case 'sync-now': syncNow(true); break;
@@ -1659,7 +1691,7 @@
       navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { });
     });
   }
-  window.__chem = { syncNow: syncNow, syncMerge: syncMerge, syncPack: syncPack, examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
+  window.__chem = { hardQs: hardQs, hardBase: hardBase, syncNow: syncNow, syncMerge: syncMerge, syncPack: syncPack, examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
     play: function (list) { R = { mode: 'mix', p: {}, title: 'test', list: list, i: 0, ok: 0, total: 0, combo: 0, maxc: 0, learned: 0, wrong: [], retried: {}, t0: Date.now(), mols: [] }; go('quiz', {}); },
     gen: function () { return MOLPOOL.map(function (k) { return [genMol('name', k), genMol('pick', k)]; }).reduce(function (a, b) { return a.concat(b); }, []).concat(chainQuestions(null)); } };
 })();
