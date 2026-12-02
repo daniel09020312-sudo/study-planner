@@ -652,11 +652,38 @@
     return (q._bank = shuffle(out));
   }
   function tbBlanks(q) { if (q.k === 'cz') return q.a.slice(); var a = []; q.rows.forEach(function (r) { r.forEach(function (c) { if (c[0] === '?') a.push(c.slice(1).trim()); }); }); return a; }
+  /* 빈칸 채점: 같은 뜻 낱말(파란색=푸른색)은 같은 답, 쉼표·'or'로만 이어진 빈칸끼리는 순서가 바뀌어도 정답 */
+  var SYN = [['푸른색', '파란색'], ['푸른', '파란'], ['또는', 'or']];
+  function eqv(s) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); SYN.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
+  function blankGroups(q) {
+    if (q._bg) return q._bg;
+    var n = tbBlanks(q).length, g = [];
+    if (q.k !== 'cz') { for (var k = 0; k < n; k++) g.push([k]); return (q._bg = g); }
+    var parts = q.cs.split(/\[\[(.+?)\]\]/), cur = [0];
+    // 낱말 종류(숫자·화살표·화학식·글)가 같고, 사이가 쉼표·가운뎃점·+·와/과·및·또는·or 뿐일 때만 (화학식끼리는 띄어쓰기만 있어도)
+    var kind = function (s) { return / \+ /.test(s) ? 'n' : /\d/.test(s.replace(/`[^`]*`/g, '')) ? 'n' : /[↑↓]/.test(s) ? 'a' : /^`/.test(s) ? 'f' : 't'; };
+    for (var i = 1; i < n; i++) {
+      var sep = parts[2 * i], ka = kind(parts[2 * i - 1]), kb = kind(parts[2 * i + 1]);
+      var join = ka === kb && ka !== 'n' && ka !== 'a' && (/^\s*(,|·|\+|및|와|과|or|또는)\s*$/.test(sep) || (ka === 'f' && /^\s+$/.test(sep)));
+      if (join) cur.push(i); else { g.push(cur); cur = [i]; }
+    }
+    g.push(cur);
+    return (q._bg = g);
+  }
+  function blankOk(q, vals) {
+    var ans = tbBlanks(q), ok = ans.map(function () { return false; });
+    blankGroups(q).forEach(function (grp) {
+      var pool = grp.map(function (i) { return eqv(ans[i]); });
+      grp.forEach(function (i) { var v = eqv(vals[i]), j = pool.indexOf(v); if (vals[i] != null && j >= 0) { ok[i] = true; pool.splice(j, 1); } });
+    });
+    return ok;
+  }
   function blankBtn(i, ans, cur, inl) {
     var v = cur.vals[i], done = cur.done, cls = 'tbk' + (inl ? ' inl' : '') + (v != null ? ' full' : '') + (!done && cur.sel === i ? ' on' : '');
-    if (done) cls += v === ans ? ' right' : ' wrongc';
+    var good = cur.okv ? cur.okv[i] : v === ans;
+    if (done) cls += good ? ' right' : ' wrongc';
     var inner = v != null ? fmt(v) : '<span class="qmk">?</span>';
-    if (done && v !== ans) inner = (v != null ? '<s>' + fmt(v) + '</s>' : '') + '<b>' + fmt(ans) + '</b>';
+    if (done && !good) inner = (v != null ? '<s>' + fmt(v) + '</s>' : '') + '<b>' + fmt(ans) + '</b>';
     return '<button class="' + cls + '" data-act="tbc" data-b="' + i + '">' + inner + '</button>';
   }
   function czHtml(q, cur) {
@@ -1001,7 +1028,7 @@
   function onChk() {
     var cur = R.cur, q = R.list[R.i], ok = true, el = $('#chk');
     if (cur.done) return;
-    if (q.k === 'tb' || q.k === 'cz') { tbBlanks(q).forEach(function (a, i) { if ((cur.vals[i] || '').trim() !== a) ok = false; }); cur.done = true; paintTb(); cur.done = false; }
+    if (q.k === 'tb' || q.k === 'cz') { cur.okv = blankOk(q, cur.vals); if (cur.okv.indexOf(false) >= 0) ok = false; cur.done = true; paintTb(); cur.done = false; }
     else if (q.k === 'bd') { q.a.forEach(function (a, i) { if (cur.vals[i] !== a) ok = false; }); cur.done = true; paintBd(); cur.done = false; }
     else if (q.k === 'bg') { q.items.forEach(function (it, i) { var r = (cur.bgv[i] === 1) === it[1]; if (!r) ok = false; $('.bgi[data-i="' + i + '"]').classList.add(r ? 'right' : 'wrongc'); }); }
     else if (q.k === 'so') { q.items.forEach(function (it, i) { var r = cur.sov[i] === it[1]; if (!r) ok = false; var row = $('.soi[data-i="' + i + '"]'); row.classList.add(r ? 'right' : 'wrongc'); $$('button', row).forEach(function (x) { if (+x.dataset.b === it[1]) x.classList.add('ans'); }); }); }
@@ -1691,7 +1718,7 @@
       navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { });
     });
   }
-  window.__chem = { hardQs: hardQs, hardBase: hardBase, syncNow: syncNow, syncMerge: syncMerge, syncPack: syncPack, examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
+  window.__chem = { blankGroups: blankGroups, blankOk: blankOk, hardQs: hardQs, hardBase: hardBase, syncNow: syncNow, syncMerge: syncMerge, syncPack: syncPack, examDays: examDays, dueAt: dueAt, S: S, Q: Q, TRIPS: TRIPS, ask: function () { return ASK; }, start: startRound, go: go, R: function () { return R; },
     play: function (list) { R = { mode: 'mix', p: {}, title: 'test', list: list, i: 0, ok: 0, total: 0, combo: 0, maxc: 0, learned: 0, wrong: [], retried: {}, t0: Date.now(), mols: [] }; go('quiz', {}); },
     gen: function () { return MOLPOOL.map(function (k) { return [genMol('name', k), genMol('pick', k)]; }).reduce(function (a, b) { return a.concat(b); }, []).concat(chainQuestions(null)); } };
 })();
