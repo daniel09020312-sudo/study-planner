@@ -1,4 +1,4 @@
-/* 한 입 생명: 노트 그림 (색은 CSS 변수). 화학 앱의 구조식 그리기(MOL)는 쓰지 않아서 빈 것으로 둔다. */
+/* 새싹 실험실: 노트 그림 (색은 CSS 변수). 화학 앱의 구조식 그리기(MOL)는 쓰지 않아서 빈 것으로 둔다. */
 (function () {
   'use strict';
   window.MOL = { db: {}, has: function () { return false; }, svg: function () { return ''; }, ascii: function () { return ''; } };

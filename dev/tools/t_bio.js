@@ -1,4 +1,4 @@
-/* 한 입 생명(public/bio) 시험: node dev/tools/t_bio.js (t_chem.js를 바탕으로)
+/* 새싹 실험실(public/bio) 시험: node dev/tools/t_bio.js (t_chem.js를 바탕으로)
    모든 문제와 탐험을 정답으로 풀어 채점이 맞는지, 화면이 옆으로 넘치지 않는지, 오프라인으로 열리는지 본다. */
 const { chromium, devices } = require('playwright');
 const { spawn } = require('child_process');

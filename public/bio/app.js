@@ -1,4 +1,4 @@
-/* 한 입 생명: 앱 (한 입 화학의 틀을 그대로 씀) */
+/* 새싹 실험실: 앱 (한 입 화학의 틀을 그대로 씀) */
 (function () {
   'use strict';
   var C = window.CHEM, MOL = window.MOL, FIG = window.FIG;
@@ -367,7 +367,7 @@
     }
     var bite = biteOfDay();
     var h = '';
-    h += '<header class="hhead"><div class="brand"><span class="logo">' + logoSvg() + '</span><div><b>한 입 생명</b><small>생명과학실험</small></div></div>' +
+    h += '<header class="hhead"><div class="brand"><span class="logo">' + logoSvg() + '</span><div><b>새싹 실험실</b><small>생명과학실험</small></div></div>' +
       '<div class="hbtns"><button class="ibtn" data-act="sound" aria-label="소리">' + ic(S.set.sound ? 'snd' : 'mute') + '</button><button class="ibtn" data-act="settings" aria-label="설정">' + ic('gear') + '</button></div></header>';
     h += scopeChips();
     h += '<div class="hgrid"><div class="hcl">';
@@ -1545,7 +1545,7 @@
       '</div><div class="sets card"><label class="srow"><span><b>Claude 질문 코드</b><small>사이트에 질문 코드를 정해 두었다면 같은 코드를 넣어요. 없으면 비워 둬요.</small></span><input class="askcode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-askcode value="' + esc(S.set.askCode || '') + '" placeholder="없음"></label>' +
       '</div><div class="sets card"><div class="srow"><span><b>내 기록</b><small>푼 문제 ' + total + '개 · 이 기기에만 저장</small></span></div>' +
       '<button class="srow danger" data-act="reset"><span><b>전체 초기화</b><small>푼 기록, 오답 노트, 외운 정도, 번개 최고 기록을 모두 지워요. 설정은 그대로.</small></span></button></div>' +
-      '<p class="foot">한 입 생명 · 인터넷 없이도 돼요 · 글꼴 Pretendard(OFL)</p>';
+      '<p class="foot">새싹 실험실 · 인터넷 없이도 돼요 · 글꼴 Pretendard(OFL)</p>';
   };
 
   /* ---------- 테마 ---------- */
