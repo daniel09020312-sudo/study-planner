@@ -1,7 +1,7 @@
 {
   "name": "새싹 실험실",
   "short_name": "새싹 실험실",
-  "description": "틈날 때 한 입씩 푸는 생명과학실험 퀴즈",
+  "description": "틈날 때 조금씩 푸는 생명과학실험 퀴즈",
   "lang": "ko",
   "start_url": "/bio/",
   "scope": "/bio/",
