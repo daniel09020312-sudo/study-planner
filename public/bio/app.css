@@ -619,7 +619,7 @@ html.cov-out #cover::before{transition:opacity .35s ease;opacity:0}
 .cv-in b{margin-top:5vw;font-size:min(8.5vw,42px);letter-spacing:-.04em;color:#1D1B17;font-weight:800}
 .cv-in small{margin-top:1.4vw;font-size:min(3.8vw,18px);color:#8A8273;font-weight:600}
 .cv-load{position:absolute;left:50%;bottom:calc(14% + env(safe-area-inset-bottom,0px));width:72px;height:4px;margin-left:-36px;border-radius:4px;background:#E2D9C6;overflow:hidden;opacity:0;animation:cvfade .3s .25s ease-out forwards}
-.cv-load i{position:absolute;top:0;bottom:0;width:40%;border-radius:4px;background:#D23F27;animation:cvbar 1s cubic-bezier(.45,0,.55,1) infinite}
+.cv-load i{position:absolute;top:0;bottom:0;width:40%;border-radius:4px;background:#6CC49E;animation:cvbar 1s cubic-bezier(.45,0,.55,1) infinite}
 /* 기다리는 동안: 숨 쉬듯 출렁, 가끔 깜빡, 원자는 살랑 */
 html.cov .m-body{transform-box:view-box;transform-origin:120px 205px;animation:cvbreath 1.6s ease-in-out infinite}
 html.cov .m-eyes{transform-box:view-box;transform-origin:120px 122px;animation:cvblink 2.4s .5s ease-in-out infinite}
