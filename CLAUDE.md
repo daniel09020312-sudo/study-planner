@@ -90,6 +90,12 @@ Cloudflare Pages가 로그 없이 실패하면(Deploy failed) 대개 Cloudflare 
 - 고치면 index.html의 `?v=`와 sw.js의 V·FILES를 올리고, 새 글자를 쓰면 font.woff2를 다시 뽑는다(pyftsubset, vendor/PretendardVariable.woff2, 앱 파일의 모든 글자). 시험 `node dev/tools/t_f451.js`.
 - 플래너 sw.js는 `/f451/`을 건드리지 않는다.
 
+## 한 입 생명 (public/bio/, 사이트의 /bio/)
+- 생명과학실험 학습지 8~13번(2026 2학기)으로 만든 퀴즈 앱. 한 입 화학의 app.js·app.css를 그대로 가져와 고친 것(탐험·구조식 조립 없음, 화학 앱의 '학습지' 화면은 '학습지 빈칸'). 빌드 없이 `public/bio/`가 원본. 학습지에 손으로 적은 건조표본 식물 예시는 넣지 않는다(사용자 요청).
+- 단원 u8~u13 = 학습지 8~13번. `data.js`(UNITS·TOPICS·문제·CHAINS(t=주제 id)·WS, P(src,문장,보기)로 학습지 문장 빈칸 cz), `fig.js`(노트 그림 FIG, MOL은 빈 것), 기록 localStorage `hanip-bio-v1`, 기기 연동 rooms/biosync-<SHA-256('hanip-bio-sync:'+코드) 앞 24자>, 질문은 /api/ask에 app:'bio'(ask.js의 SYSTEM_BIO). 시험 날짜 기본 2026-12-07.
+- 고치면 index.html의 `?v=`와 sw.js의 V·FILES를 함께 올리고, 새 글자를 쓰면 font.woff2를 다시 뽑는다(pyftsubset, dev/vendor/PretendardVariable.woff2, 앱 파일의 모든 글자). 시험 `node dev/tools/t_bio.js`.
+- 플래너 sw.js는 `/bio/`를 건드리지 않는다.
+
 ## 올리면 안 되는 것 (공개 저장소)
 - 기록 파일(planner-data*.json)과 실제 기록을 담은 테스트 데이터
 - 친구들의 실제 이름, Firebase 주소, 초대 링크(#db=...&room=...)

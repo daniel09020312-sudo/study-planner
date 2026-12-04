@@ -18,3 +18,9 @@
   Cache-Control: no-cache
 /f451/sw.js
   Cache-Control: no-cache
+/bio/
+  Cache-Control: no-cache
+/bio/index.html
+  Cache-Control: no-cache
+/bio/sw.js
+  Cache-Control: no-cache
