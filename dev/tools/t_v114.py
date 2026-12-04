@@ -40,3 +40,13 @@ check('texts',sorted(p.evaluate("()=>Object.keys(window.__store).filter(k=>k.sta
 check('enterkeyhint send',p.evaluate("()=>document.querySelector('[data-draft^=\"rep:\"]').getAttribute('enterkeyhint')")=='send')
 print('errors',R.errors);check('no errors',not R.errors,R.errors)
 R.close();print('ALL OK' if ok else 'SOME FAILED')
+# v115: S.draft가 비어도 입력 칸 글로 보냄, 비면 안내, 끌기 표시가 남아도 풀림
+R=Rig();p=R.open(1180,900,ls={'gbb_note':'9999999999999','gbb_test':'1'},now=datetime.datetime(2026,12,4,15,0,0),pre=pre);close_dlg(p);p.wait_for_timeout(500)
+p.evaluate("()=>document.querySelector('[data-act=tab][data-tab=board]').click()");p.wait_for_timeout(800)
+p.evaluate("""()=>{var i=document.querySelector('[data-draft^="rep:"]');i.value='입력 칸에서 읽기';}""")
+p.evaluate("()=>document.querySelector('[data-act=reply]').click()");p.wait_for_timeout(500)
+check('reads input value',n()==1,n())
+p.evaluate("()=>document.querySelector('[data-act=reply]').click()");p.wait_for_timeout(300)
+check('empty shows notice',p.evaluate("()=>(document.getElementById('banner')||{}).textContent").find('적어 주세요')>=0)
+print('errors',R.errors);check('no errors v115',not R.errors,R.errors)
+R.close();print('ALL OK' if ok else 'SOME FAILED')
