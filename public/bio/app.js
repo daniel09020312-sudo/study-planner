@@ -662,10 +662,16 @@
     var kind = function (s) { return / \+ /.test(s) ? 'n' : /\d/.test(s.replace(/`[^`]*`/g, '')) ? 'n' : /[↑↓]/.test(s) ? 'a' : /^`/.test(s) ? 'f' : 't'; };
     for (var i = 1; i < n; i++) {
       var sep = parts[2 * i], ka = kind(parts[2 * i - 1]), kb = kind(parts[2 * i + 1]);
-      var join = ka === kb && ka !== 'n' && ka !== 'a' && (/^\s*(,|·|\+|및|와|과|or|또는)\s*$/.test(sep) || (ka === 'f' && /^\s+$/.test(sep)));
+      var join = ka === kb && ka !== 'n' && ka !== 'a' && (/^\s*(,|·|\+|및|와|과|이나|나|or|또는)\s*$/.test(sep) || (ka === 'f' && /^\s+$/.test(sep)));
       if (join) cur.push(i); else { g.push(cur); cur = [i]; }
     }
     g.push(cur);
+    if (q.sg) {
+      var tg = {};
+      q.sg.forEach(function (t, i) { if (t) (tg[t] = tg[t] || []).push(i); });
+      g = g.map(function (x) { return x.filter(function (i) { return !q.sg[i]; }); }).filter(function (x) { return x.length; });
+      Object.keys(tg).forEach(function (t) { g.push(tg[t]); });
+    }
     return (q._bg = g);
   }
   function blankOk(q, vals) {
@@ -865,7 +871,7 @@
       : '<div class="sh-h no">' + ic('x') + '<b>' + pick(['아쉬워요', '다시 볼게요', '이건 헷갈리죠']) + '</b><small>이번 판 끝에 한 번 더 나와요</small></div>';
     var body = '';
     var showAns = (!ok || q.k === 'mt' || q.k === 'sq') && q.k !== 'tb' && q.k !== 'bd' && q.k !== 'bg' && q.k !== 'cz';
-    if (q.k === 'cz') body += '<div class="sh-ans"><span>슬라이드</span><div>' + correctText(q) + '</div></div>';
+    if (q.k === 'cz') body += '<div class="sh-ans"><span>학습지</span><div>' + correctText(q) + '</div></div>';
     if (q.k === 'bg') body += '<div class="bgwhy">' + q.items.map(function (it, i) { return '<p><b class="' + (it[1] ? 'o' : 'x') + '">' + 'ㄱㄴㄷㄹ'[i] + ' ' + (it[1] ? 'O' : 'X') + '</b> ' + fmt(it[2]) + '</p>'; }).join('') + '</div>';
     if (showAns && q.k !== 'mc') body += '<div class="sh-ans"><span>정답</span><div>' + correctText(q) + '</div></div>';
     if (!ok && q.k === 'mc' && !(typeof q.a === 'string' && q.a[0] === '@')) body += '<div class="sh-ans"><span>정답</span><div>' + fmt(q.a) + '</div></div>' + (detail && detail.mine ? '<div class="sh-ans mine"><span>내 답</span><div>' + fmt(detail.mine) + '</div></div>' : '');
