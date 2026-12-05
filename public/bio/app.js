@@ -675,11 +675,14 @@
     return (q._bg = g);
   }
   function blankOk(q, vals) {
-    var ans = tbBlanks(q), ok = ans.map(function () { return false; });
+    var ans = tbBlanks(q), ok = ans.map(function () { return false; }), fix = {};
     blankGroups(q).forEach(function (grp) {
       var pool = grp.map(function (i) { return eqv(ans[i]); });
-      grp.forEach(function (i) { var v = eqv(vals[i]), j = pool.indexOf(v); if (vals[i] != null && j >= 0) { ok[i] = true; pool.splice(j, 1); } });
+      var left = grp.slice();
+      grp.forEach(function (i) { var v = eqv(vals[i]), j = pool.indexOf(v); if (vals[i] != null && j >= 0) { ok[i] = true; pool.splice(j, 1); left.splice(j, 1); } });
+      grp.forEach(function (i) { if (!ok[i] && left.length) fix[i] = ans[left.shift()]; });
     });
+    ok.fix = fix;
     return ok;
   }
   function blankBtn(i, ans, cur, inl) {
@@ -687,7 +690,8 @@
     var good = cur.okv ? cur.okv[i] : v === ans;
     if (done) cls += good ? ' right' : ' wrongc';
     var inner = v != null ? fmt(v) : '<span class="qmk">?</span>';
-    if (done && !good) inner = (v != null ? '<s>' + fmt(v) + '</s>' : '') + '<b>' + fmt(ans) + '</b>';
+    var fv = cur.okv && cur.okv.fix && cur.okv.fix[i] != null ? cur.okv.fix[i] : ans;
+    if (done && !good) inner = (v != null ? '<s>' + fmt(v) + '</s>' : '') + '<b>' + fmt(fv) + '</b>';
     return '<button class="' + cls + '" data-act="tbc" data-b="' + i + '">' + inner + '</button>';
   }
   function czHtml(q, cur) {
