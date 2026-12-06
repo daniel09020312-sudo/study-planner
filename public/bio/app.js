@@ -168,8 +168,10 @@
     while (dayN(dayKey(t))) { n++; t -= DAY; }
     return n;
   }
-  function noteQs(qs) { return qs.filter(function (q) { var s = S.q[q.id]; return s && s.w > 0; }); }
-  function dueQs(qs) { var now = Date.now(); return qs.filter(function (q) { var s = S.q[q.id]; return s && s.b > 0 && s.d <= now; }); }
+  function done3(q) { var s = S.q[q.id]; return !!(s && s.b >= 3); } // 외운 문제는 다시 안 나옴
+  function live(q) { return !done3(q); }
+  function noteQs(qs) { return qs.filter(function (q) { var s = S.q[q.id]; return s && s.w > 0 && s.b < 3; }); }
+  function dueQs(qs) { var now = Date.now(); return qs.filter(function (q) { var s = S.q[q.id]; return s && s.b > 0 && s.b < 3 && s.d <= now; }); }
   function wrongQs(qs) { return qs.filter(function (q) { var s = S.q[q.id]; return s && s.b === 0; }); }
 
   function examAt() { var v = S.set.exam; if (!v || !/^\d{4}-\d\d-\d\d$/.test(v)) return 0; var p = v.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).getTime(); }
@@ -456,7 +458,7 @@
   function orderNew(qs) { return qs.slice().sort(function (a, b) { return a.topic.order - b.topic.order || a.n - b.n; }); }
 
   function buildMix(size) {
-    var pool = Q.filter(inScope), now = Date.now();
+    var pool = Q.filter(inScope).filter(live), now = Date.now();
     var wrong = pool.filter(function (q) { var s = S.q[q.id]; return s && s.b === 0; }).sort(function (a, b) { return S.q[a.id].l - S.q[b.id].l; });
     var due = pool.filter(function (q) { var s = S.q[q.id]; return s && s.b > 0 && s.d <= now; }).sort(function (a, b) { return S.q[a.id].d - S.q[b.id].d; });
     var news = orderNew(pool.filter(function (q) { return !S.q[q.id] && !q.topic.hidden; }));
@@ -519,23 +521,23 @@
     return N[k] || '';
   }
   function buildMol(size) {
-    var fixed = Q.filter(function (q) { return inScope(q) && !q.topic.hidden && (q.fig || q.k === 'bd' || (typeof q.a === 'string' && q.a[0] === '@')); });
+    var fixed = Q.filter(function (q) { return inScope(q) && live(q) && !q.topic.hidden && (q.fig || q.k === 'bd' || (typeof q.a === 'string' && q.a[0] === '@')); });
     var keys = MOLPOOL.filter(molInScope), gen = [];
     keys.forEach(function (k) { gen.push(genMol('name', k)); gen.push(genMol('pick', k)); });
-    var all = fixed.concat(gen);
+    var all = fixed.concat(gen).filter(live);
     all.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); });
     var weak = all.slice(0, Math.min(all.length, size * 2));
     return shuffle(weak).slice(0, size);
   }
   function buildKinds(kinds, size) {
-    var pool = Q.filter(function (q) { return inScope(q) && kinds.indexOf(q.k) >= 0; });
+    var pool = Q.filter(function (q) { return inScope(q) && live(q) && kinds.indexOf(q.k) >= 0; });
     var chainQs = chainQuestions(null).filter(function (q) { return q.k === 'sq' && uIn(q.u); });
-    pool = pool.concat(chainQs);
+    pool = pool.concat(chainQs.filter(live));
     pool.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); });
     return shuffle(pool.slice(0, size * 2)).slice(0, size);
   }
   function buildTopic(tid) {
-    var t = TI[tid], qs = t.qs;
+    var t = TI[tid], qs = t.qs.filter(live);
     var un = qs.filter(function (q) { return !S.q[q.id]; });
     var wr = qs.filter(function (q) { var s = S.q[q.id]; return s && s.b < 3; });
     var list = un.length ? un.slice(0, 10) : shuffle(wr.length ? wr : qs).slice(0, 10);
@@ -578,15 +580,15 @@
     else if (mode === 'link') { list = buildKinds(['sq', 'mt', 'pk', 'so', 'tb', 'cz'], 8); title = '순서·짝 맞추기'; }
     else if (mode === 'topic') { list = buildTopic(p.t); if (!seenTopic(p.t)) list.unshift({ learn: p.t }); title = TI[p.t].name; }
     else if (mode === 'wrong') { var w = noteQs(Q.filter(inScope)).sort(function (a, b) { return S.q[a.id].b - S.q[b.id].b; }); list = shuffle(w.slice(0, 20)).slice(0, 10); title = '오답 다시'; }
-    else if (mode === 'chain') { list = shuffle(chainQuestions(p.c)).slice(0, 8); title = '이야기 줄'; }
+    else if (mode === 'chain') { list = shuffle(chainQuestions(p.c).filter(live)).slice(0, 8); title = '이야기 줄'; }
     else if (mode === 'trip') { var tr = TRI[p.id]; list = tr.steps.slice(); title = tr.name; tr.steps.forEach(function (q) { q._o = q._l = q._r = q._bank = null; }); }
-    else if (mode === 'ws') { list = Q.filter(function (q) { return q.wa === p.a; }).sort(function (a, b) { return wsCmp(a.ws, b.ws); }); title = p.a + '번 학습지'; }
-    else if (mode === 'cz') { var czs = Q.filter(function (q) { return q.k === 'cz' && inScope(q); }); czs.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); }); list = shuffle(czs.slice(0, 20)).slice(0, 10); title = '학습지 문장'; }
+    else if (mode === 'ws') { list = Q.filter(function (q) { return q.wa === p.a && live(q); }).sort(function (a, b) { return wsCmp(a.ws, b.ws); }); title = p.a + '번 학습지'; }
+    else if (mode === 'cz') { var czs = Q.filter(function (q) { return q.k === 'cz' && inScope(q) && live(q); }); czs.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); }); list = shuffle(czs.slice(0, 20)).slice(0, 10); title = '학습지 문장'; }
     else if (mode === 'hard') { list = shuffle(buildHard(12)); title = '어려운 문제만'; }
     else if (mode === 'marks') { list = shuffle(markQs()).slice(0, 12); title = '헷갈리는 문제'; }
-    else if (mode === 'bg') { list = shuffle(Q.filter(function (q) { return q.k === 'bg' && inScope(q); })).slice(0, 8); title = '보기 문제'; }
+    else if (mode === 'bg') { list = shuffle(Q.filter(function (q) { return q.k === 'bg' && inScope(q) && live(q); })).slice(0, 8); title = '보기 문제'; }
     else list = [];
-    if (!list.length) { toast('이 범위에는 아직 문제가 없어요'); return; }
+    if (!list.length) { toast(/^(marks|trip)$/.test(mode) ? '이 범위에는 아직 문제가 없어요' : '여기 문제는 다 외웠어요'); return; }
     R = { mode: mode, p: p, title: title, list: list, i: 0, ok: 0, total: 0, combo: 0, maxc: 0, learned: 0, wrong: [], retried: {}, firstNew: 0, t0: Date.now(), mols: [], trip: mode === 'trip' ? TRI[p.id] : null };
     go('quiz', {});
   }
@@ -767,7 +769,7 @@
   var HARD_CUT = 3;
   function hardQs(qs) { return qs.filter(function (q) { return !q.topic.hidden && hardScore(q) >= HARD_CUT; }); }
   function buildHard(n) {
-    var pool = hardQs(Q.filter(inScope)), now = Date.now();
+    var pool = hardQs(Q.filter(inScope).filter(live)), now = Date.now();
     var rank = function (q) { var s = S.q[q.id]; return !s ? 1 : s.b === 0 ? 0 : s.b >= 3 && s.d > now ? 3 : 2; }; // 틀린 것, 처음 보는 것, 아직 못 외운 것, 외운 것 순
     return pool.map(function (q) { return [q, rank(q), Math.random() - hardScore(q) * 0.15]; })
       .sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).slice(0, n).map(function (x) { return x[0]; });
