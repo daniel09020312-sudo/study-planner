@@ -22,6 +22,7 @@ const SOLVE = `window.__solve = function (q, it) {
     $('#chk').click();
   } else if (q.k === 'bg') { q.items.forEach((x, i) => $('.bgb button[data-i="' + i + '"][data-v="' + (x[1] ? 1 : 0) + '"]').click()); $('#chk').click(); }
   else if (q.k === 'so') { q.items.forEach((x, i) => $('.sob button[data-i="' + i + '"][data-b="' + x[1] + '"]').click()); $('#chk').click(); }
+  else if (q.k === 'sa') { const parts = String(q.a).split(';').map(p => p.split('/')[0]); const ins = $$('#saw input'); (q.ord ? parts : parts.slice().reverse()).forEach((v, i) => { ins[i].value = v; }); $('#chk').click(); }
   return !!$('#sheet.ok');
 };`;
 
@@ -93,6 +94,54 @@ const SOLVE = `window.__solve = function (q, it) {
       const fb = await p.evaluate(() => (document.querySelector('.askerr a') || {}).href || '');
       const ok = m1 && ans.includes('핵심') && sent && sent.app === 'bio' && sent.ctx.includes('정답') && n1 === 1 && n2 === 0 && fb.startsWith('https://claude.ai/new?q=') && !errs.length;
       console.log('저장·질문', ok, { m1, ans, ctx: !!(sent && sent.ctx), n1, n2, fb: fb.slice(0, 30), errs });
+      if (!ok) fail = 1;
+      await ctx.close();
+    }
+    // 주관식: 띄어쓰기·조사·단위·다른 표기는 정답, 틀린 답은 오답, '같은 뜻으로 맞게 썼어요'로 바꾸기, 엔터로 확인
+    {
+      const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(e.message));
+      await p.goto(`http://localhost:${PORT}/bio/`); await p.waitForTimeout(400);
+      const r = await p.evaluate(async () => {
+        const C = __bio, out = [];
+        const tryq = async (pred, vals) => {
+          const q = C.Q.find(x => x.k === 'sa' && pred(x)); C.play([q]); await new Promise(r => setTimeout(r, 5));
+          const ins = Array.from(document.querySelectorAll('#saw input')); vals.forEach((v, i) => { ins[i].value = v; });
+          document.querySelector('#chk').click(); return !!document.querySelector('#sheet.ok');
+        };
+        out.push(await tryq(x => x.a === '건조 표본', ['건조표본이요']) === true);
+        out.push(await tryq(x => x.a === '37', ['37℃']) === true);
+        out.push(await tryq(x => x.a === '5' && /CO2/.test(x.q), ['5 %']) === true);
+        out.push(await tryq(x => x.a.startsWith('(-)극/-극/음극/검정'), ['음극']) === true);
+        out.push(await tryq(x => x.a.startsWith('(+)극'), ['(-)극']) === false);
+        out.push(await tryq(x => x.a === '속명;종소명', ['종소명', '속명']) === true);
+        out.push(await tryq(x => x.a === '계;문;강;목;과;속;종', ['계', '강', '문', '목', '과', '속', '종']) === false);
+        out.push(await tryq(x => x.a.startsWith('J자형'), ['j자형']) === true);
+        out.push(await tryq(x => x.a === '3:1', ['3 : 1']) === true);
+        out.push(await tryq(x => x.a === '스라소니', ['늑대']) === false);
+        // 같은 뜻으로 맞게 썼어요: 기록이 정답으로 바뀌고 다시 풀기 문제가 빠짐
+        const q = C.Q.find(x => x.k === 'sa' && x.a === '세포자멸사'); delete C.S.q[q.id];
+        C.play([q]); await new Promise(r => setTimeout(r, 5));
+        document.querySelector('#saw input').value = '세포 자살'; document.querySelector('#chk').click();
+        const R = C.R(), n1 = R.list.length, b1 = C.S.q[q.id].b, w1 = C.S.q[q.id].w;
+        document.querySelector('[data-act="safix"]').click();
+        out.push(n1 === 2 && b1 === 0 && w1 === 1 && R.list.length === 1 && C.S.q[q.id].b === 2 && C.S.q[q.id].w === 0 && R.ok === 1 && !!document.querySelector('#sheet.ok'));
+        return out;
+      });
+      // 엔터로 확인(두 칸이면 첫 칸 엔터는 다음 칸으로)
+      await p.evaluate(() => { const q = __bio.Q.find(x => x.k === 'sa' && x.a === '시간;장소'); __bio.play([q]); });
+      await p.fill('#saw input >> nth=0', '장소'); await p.press('#saw input >> nth=0', 'Enter'); await p.waitForTimeout(150);
+      const foc = await p.evaluate(() => document.activeElement === document.querySelectorAll('#saw input')[1]);
+      await p.keyboard.type('시간'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+      const ent = await p.evaluate(() => !!document.querySelector('#sheet.ok'));
+      await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+      const nxt = await p.evaluate(() => __bio.R().done === true);
+      const home = await p.evaluate(() => { __bio.go('home', {}); return !!document.querySelector('.mode[data-act="sam"]'); });
+      await p.click('.mode[data-act="sam"]'); await p.waitForTimeout(300);
+      const round = await p.evaluate(() => __bio.R().list.length === 10 && __bio.R().list.every(q => q.k === 'sa'));
+      const ok = r.every(Boolean) && foc && ent && nxt && home && round && !errs.length;
+      console.log('주관식', ok, { r, foc, ent, nxt, home, round, errs });
       if (!ok) fail = 1;
       await ctx.close();
     }

@@ -1,6 +1,6 @@
 /* 새싹 실험실: 인터넷이 없어도 열리게. 파일을 바꾸면 V를 올린다. */
-var V = 'hanip-bio-10';
-var FILES = ['./', 'index.html', 'app.css?v=2', 'fig.js?v=1', 'data.js?v=6', 'app.js?v=6', 'font.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+var V = 'hanip-bio-11';
+var FILES = ['./', 'index.html', 'app.css?v=3', 'fig.js?v=1', 'data.js?v=7', 'app.js?v=7', 'font.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }));
   self.skipWaiting();

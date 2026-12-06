@@ -129,7 +129,7 @@
   var IC = {
     x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
     snd: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
-    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>', hex: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7.5l4 2.3v4.4l-4 2.3-4-2.3V9.8z"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>', pen: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/><path d="M13 20h7"/>', hex: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7.5l4 2.3v4.4l-4 2.3-4-2.3V9.8z"/>',
     link: '<path d="M4 7h4l3 5-3 5H4M20 7h-4l-3 5 3 5h4"/>', route: '<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7 6h7a3.5 3.5 0 0 1 0 7H10a3.5 3.5 0 0 0 0 7h7"/>',
     book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/>',
     mark: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>', chat: '<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>', send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
@@ -385,6 +385,7 @@
     else if (nt) h += tripCta(nt, false);
     h += '<section class="modes">' +
       mode('wsl', 'book', '학습지 빈칸', '8~13번 프린트 문장 그대로', '') +
+      mode('sam', 'pen', '주관식', '직접 써서 외우기 · ' + qs.filter(function (q) { return q.k === 'sa' && live(q); }).length + '문제', '') +
       mode('bolt', 'bolt', '번개 O/X', '60초 동안 몇 개?', S.best[S.scope] ? '최고 ' + S.best[S.scope] : '') +
       mode('link', 'link', '순서·짝 맞추기', '실험 순서, 짝 잇기', '') +
       mode('chains', 'chain', '이야기 줄', '개념을 이어서 보기', '') +
@@ -586,6 +587,7 @@
     else if (mode === 'cz') { var czs = Q.filter(function (q) { return q.k === 'cz' && inScope(q) && live(q); }); czs.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); }); list = shuffle(czs.slice(0, 20)).slice(0, 10); title = '학습지 문장'; }
     else if (mode === 'hard') { list = shuffle(buildHard(12)); title = '어려운 문제만'; }
     else if (mode === 'marks') { list = shuffle(markQs()).slice(0, 12); title = '헷갈리는 문제'; }
+    else if (mode === 'sa') { var sas = Q.filter(function (q) { return q.k === 'sa' && inScope(q) && live(q); }); sas.sort(function (a, b) { return (box(a.id) - box(b.id)) || (Math.random() - 0.5); }); list = shuffle(sas.slice(0, 20)).slice(0, 10); title = '주관식'; }
     else if (mode === 'bg') { list = shuffle(Q.filter(function (q) { return q.k === 'bg' && inScope(q) && live(q); })).slice(0, 8); title = '보기 문제'; }
     else list = [];
     if (!list.length) { toast(/^(marks|trip)$/.test(mode) ? '이 범위에는 아직 문제가 없어요' : '여기 문제는 다 외웠어요'); return; }
@@ -642,7 +644,7 @@
     if (f.indexOf('fig:') === 0) return FIG[f.slice(4)] ? '<figure class="nfig fig">' + FIG[f.slice(4)]() + '</figure>' : '';
     return '<figure class="qfig">' + MOL.svg(f, { anim: true, scale: 1.2 }) + '</figure>';
   }
-  function kindLabel(k) { return { mc: '고르기', ox: 'O / X', sq: '순서대로', mt: '짝 맞추기', pk: '모두 고르기', tb: '빈 칸 채우기', cz: '문장 빈칸', bd: '구조식 완성', bg: '보기 고르기', so: '분류하기' }[k]; }
+  function kindLabel(k) { return { mc: '고르기', ox: 'O / X', sq: '순서대로', mt: '짝 맞추기', pk: '모두 고르기', tb: '빈 칸 채우기', cz: '문장 빈칸', sa: '주관식', bd: '구조식 완성', bg: '보기 고르기', so: '분류하기' }[k]; }
   function bankOf(q) {
     if (q._bank) return q._bank;
     var seen = {}, out = [];
@@ -750,12 +752,12 @@
   function ansStr(q) {
     var a = [];
     if (q.k === 'mc') a.push(q.a); else if (q.k === 'cz' || q.k === 'pk' || q.k === 'bd') a = a.concat(q.a); else if (q.k === 'sq') a = a.concat(q.s);
-    else if (q.k === 'mt') q.p.forEach(function (x) { a.push(x[0], x[1]); }); else if (q.k === 'tb') a = a.concat(tbBlanks(q));
+    else if (q.k === 'sa') a.push(saParts(q).map(function (p) { return p[0]; }).join(' ')); else if (q.k === 'mt') q.p.forEach(function (x) { a.push(x[0], x[1]); }); else if (q.k === 'tb') a = a.concat(tbBlanks(q));
     else if (q.k === 'bg' || q.k === 'so') q.items.forEach(function (x) { a.push(x[0]); });
     return a.map(function (x) { return typeof x === 'string' ? x : ''; }).join(' ');
   }
   function numText(s) { return String(s || '').replace(/`[^`]*`/g, ' ').replace(/[A-Z][a-z]?\d+/g, ' ').replace(/[㉠-㉯①-⑳ⓐ-ⓩ]/g, ' '); }
-  var HARD_W = { cz: 2, tb: 2, bd: 2, bg: 2, sq: 2, pk: 2, mt: 1, so: 1, mc: 0, ox: 0 };
+  var HARD_W = { sa: 2, cz: 2, tb: 2, bd: 2, bg: 2, sq: 2, pk: 2, mt: 1, so: 1, mc: 0, ox: 0 };
   function hardBase(q) {
     if (q._hb != null) return q._hb;
     var h = HARD_W[q.k] || 0, ans = ansStr(q), all = (q.q || '') + ' ' + (q.cs || '') + ' ' + ans;
@@ -819,6 +821,11 @@
       h += '<div class="bgbox"><span class="bgt">보기</span>' + q.items.map(function (it, i) {
         return '<div class="bgi" data-i="' + i + '"><p><b>' + L[i] + '.</b> ' + fmt(it[0]) + '</p><div class="bgb"><button data-act="bgv" data-i="' + i + '" data-v="1" aria-label="옳다">' + 'O' + '</button><button data-act="bgv" data-i="' + i + '" data-v="0" aria-label="옳지 않다">' + 'X' + '</button></div></div>';
       }).join('') + '</div><p class="qhint">ㄱ, ㄴ, ㄷ이 각각 옳은지 판단해요. 옳은 것만 모으면 답이에요.</p><button class="big primary" data-act="chk" id="chk" disabled>확인</button>';
+    } else if (q.k === 'sa') {
+      var sp = saParts(q);
+      h += '<div class="saw" id="saw">' + sp.map(function (_, i) { return '<label class="sai">' + (sp.length > 1 ? '<span class="san">' + (i + 1) + '</span>' : '') + '<input type="text" data-sa="' + i + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="' + (i < sp.length - 1 ? 'next' : 'done') + '" placeholder="' + (sp.length > 1 ? '답 ' + (i + 1) : '답을 써요') + '"></label>'; }).join('') + '</div>';
+      h += '<p class="qhint">' + (sp.length > 1 ? '답 ' + sp.length + '개' + (q.ord ? ', 순서대로' : ', 순서는 상관없어요') + '. ' : '') + '띄어쓰기는 채점하지 않아요.</p>';
+      h += '<div class="sabtns"><button class="tbtn" data-act="saskip">모르겠어요</button><button class="big primary" data-act="sachk" id="chk">확인</button></div>';
     } else if (q.k === 'so') {
       if (!q._o) q._o = shuffle(q.items.map(function (x, i) { return i; }));
       h += '<div class="solist">' + q._o.map(function (i) {
@@ -868,6 +875,7 @@
     if (q.k === 'cz') return fmt(q.cs.replace(/\[\[(.+?)\]\]/g, '**$1**'));
     if (q.k === 'bd') return MOL.ascii(q.src, { vals: q.a });
     if (q.k === 'bg') return q.items.map(function (it, i) { return 'ㄱㄴㄷㄹ'[i] + ' ' + (it[1] ? 'O' : 'X'); }).join(' · ');
+    if (q.k === 'sa') return saParts(q).map(function (p) { return fmt(p[0]); }).join(' · ');
     if (q.k === 'so') return q.buckets.map(function (b, j) { return '<b>' + fmt(b) + '</b>: ' + q.items.filter(function (x) { return x[1] === j; }).map(function (x) { return fmt(x[0]); }).join(', '); }).join('<br>');
     return '';
   }
@@ -876,12 +884,13 @@
     var head = ok ? '<div class="sh-h ok">' + ic('check') + '<b>' + pick(['정답', '좋아요', '맞아요', '정확해요']) + '</b>' + (q._retry ? '<small>다시 풀어 맞혔어요</small>' : '') + '</div>'
       : '<div class="sh-h no">' + ic('x') + '<b>' + pick(['아쉬워요', '다시 볼게요', '이건 헷갈리죠']) + '</b><small>이번 판 끝에 한 번 더 나와요</small></div>';
     var body = '';
-    var showAns = (!ok || q.k === 'mt' || q.k === 'sq') && q.k !== 'tb' && q.k !== 'bd' && q.k !== 'bg' && q.k !== 'cz';
+    var showAns = (!ok || q.k === 'mt' || q.k === 'sq' || q.k === 'sa') && q.k !== 'tb' && q.k !== 'bd' && q.k !== 'bg' && q.k !== 'cz';
     if (q.k === 'cz') body += '<div class="sh-ans"><span>학습지</span><div>' + correctText(q) + '</div></div>';
     if (q.k === 'bg') body += '<div class="bgwhy">' + q.items.map(function (it, i) { return '<p><b class="' + (it[1] ? 'o' : 'x') + '">' + 'ㄱㄴㄷㄹ'[i] + ' ' + (it[1] ? 'O' : 'X') + '</b> ' + fmt(it[2]) + '</p>'; }).join('') + '</div>';
     if (showAns && q.k !== 'mc') body += '<div class="sh-ans"><span>정답</span><div>' + correctText(q) + '</div></div>';
     if (!ok && q.k === 'mc' && !(typeof q.a === 'string' && q.a[0] === '@')) body += '<div class="sh-ans"><span>정답</span><div>' + fmt(q.a) + '</div></div>' + (detail && detail.mine ? '<div class="sh-ans mine"><span>내 답</span><div>' + fmt(detail.mine) + '</div></div>' : '');
     if (!ok && q.k === 'mc' && typeof q.a === 'string' && q.a[0] === '@') body += '<div class="sh-ans"><span>정답</span><div>' + MOL.svg(q.a.slice(1)) + '<p>' + esc(MOL.db[q.a.slice(1)].name) + '</p></div></div>';
+    if (q.k === 'sa' && R.cur && R.cur.mine) body += '<div class="sh-ans mine"><span>내 답</span><div>' + esc(R.cur.mine) + '</div></div>' + (!ok && !q.les && !R.cur.skip ? '<button class="tbtn safix" data-act="safix">' + ic('check') + '같은 뜻으로 맞게 썼어요</button>' : '');
     if (q.e) body += '<p class="sh-e">' + fmt(q.e) + '</p>';
     sh.innerHTML = '<div class="sh-in">' + head + body + '<div class="sh-tools">' + markBtn(q) + '<button class="askb" data-act="askq">' + ic('chat') + '<span>Claude에게 물어보기</span></button></div>' + '<div class="sh-btns">' + (q.topic && !q.topic.hidden ? '<button class="tbtn" data-act="peek" data-t="' + q.t + '">' + ic('book') + '노트</button>' : '') + '<button class="big primary" data-act="next" id="nextb">다음' + ic('arrow') + '</button></div></div>';
     sh.className = 'sheet show ' + (ok ? 'ok' : 'no');
@@ -1044,6 +1053,62 @@
     $$('#tiles .tile, .bgb button, .sob button').forEach(function (b) { b.disabled = true; });
     if (el) el.disabled = true;
     answer(ok, q.k === 'tb' || q.k === 'cz' ? $('#tbw') : q.k === 'bd' ? $('#bdw') : el);
+  }
+
+  /* 주관식(sa): a = '답1/다른 표기;답2' (; 는 답 여러 개, / 는 같은 답의 다른 표기). 띄어쓰기·문장 부호·끝의 조사는 보지 않음 */
+  function saParts(q) { return q._sp || (q._sp = String(q.a).split(';').map(function (p) { return p.split('/').map(function (x) { return x.trim(); }).filter(Boolean); })); }
+  function saNorm(v) { return eqv(v).toLowerCase().replace(/℃|°c|°|도씨/g, '도').replace(/[\s.,·・:;!?'"`()\[\]{}<>〈〉《》「」『』~_=*]/g, ''); }
+  function saCands(v) {
+    var n = saNorm(v), out = [n], m = n.replace(/(이에요|예요|입니다|이다|이요|요|임)$/, '');
+    if (m !== n && m) out.push(m);
+    out.slice().forEach(function (x) { var y = x.replace(/(\d)(도|%|퍼센트|개|마리|ml|주|배|번|쌍)$/, '$1'); if (y !== x) out.push(y); });
+    out.slice().forEach(function (x) { var y = x.replace(/(으로|에서|이라|라|은|는|이|가|을|를|의|에|로|와|과)$/, ''); if (y && y !== x) out.push(y); });
+    return out;
+  }
+  function saMatch(v, alts) {
+    var c = saCands(v);
+    return alts.some(function (a) { var n = saNorm(a); if (!n) return false; if (c.indexOf(n) >= 0) return true; return /\d도$/.test(n) && c.indexOf(n.slice(0, -1)) >= 0; });
+  }
+  function saGrade(q, vals) {
+    var parts = saParts(q), ok = parts.map(function () { return false; });
+    if (q.ord || parts.length === 1) parts.forEach(function (p, i) { ok[i] = saMatch(vals[i] || '', p); });
+    else { var used = {}; parts.forEach(function (_, i) { var v = vals[i] || ''; for (var j = 0; j < parts.length; j++) if (!used[j] && saMatch(v, parts[j])) { used[j] = 1; ok[i] = true; break; } }); }
+    return ok;
+  }
+  function saVals() { return $$('#saw input').map(function (x) { return x.value.trim(); }); }
+  function onSaChk(skip) {
+    var cur = R && R.cur, q = R && R.list[R.i];
+    if (!cur || cur.done || !q || q.k !== 'sa') return;
+    var vals = saVals();
+    if (!skip && !vals.some(Boolean)) { var f = $('#saw input'); if (f) f.focus(); toast('답을 써 주세요'); return; }
+    var okv = skip ? vals.map(function () { return false; }) : saGrade(q, vals), ok = okv.indexOf(false) < 0;
+    $$('#saw input').forEach(function (x, i) { x.readOnly = true; x.blur(); x.parentNode.classList.add(okv[i] ? 'right' : 'wrongc'); });
+    $$('.sabtns button').forEach(function (b) { b.disabled = true; });
+    cur.mine = skip ? '(모르겠어요)' : vals.filter(Boolean).join(' · ');
+    cur.snap = S.q[q.id] ? JSON.parse(JSON.stringify(S.q[q.id])) : null;
+    cur.daysN = S.days[today()] || 0;
+    cur.skip = !!skip;
+    answer(ok, $('#saw'));
+  }
+  // 오답 처리된 주관식을 같은 뜻으로 맞게 쓴 것으로 바꾸기: 기록을 되돌리고 정답으로 다시 적음
+  function saFix() {
+    var cur = R && R.cur, q = R && R.list[R.i];
+    if (!cur || !cur.done || !q || q.k !== 'sa' || q._res !== 0 || cur.skip) return;
+    var retry = !!q._retry;
+    if (cur.snap) S.q[q.id] = cur.snap; else delete S.q[q.id];
+    S.days[today()] = cur.daysN;
+    var res = record(q, true, retry);
+    q._res = 1;
+    if (!retry) R.ok++;
+    var wi = R.wrong.lastIndexOf(q); if (wi >= 0) R.wrong.splice(wi, 1);
+    var last = R.list[R.list.length - 1];
+    if (!retry && R.retried[q.id] && last && last._retry && Object.getPrototypeOf(last) === q && R.list.length - 1 > R.i) { R.list.pop(); delete R.retried[q.id]; }
+    if (res.learned) R.learned++;
+    $$('#saw .sai').forEach(function (x) { x.classList.remove('wrongc'); x.classList.add('right'); });
+    $('#qprog').innerHTML = progHtml();
+    SND.ok(); vib(12);
+    showSheet(q, true);
+    if (res.learned) floatText($('#saw'), '외웠어요', 'learnt');
   }
 
   /* ---------- 결과 ---------- */
@@ -1652,6 +1717,10 @@
       case 'asksend': askSend(); break;
       case 'asksug': askSend(el.textContent); break;
       case 'pptcz': startRound('cz'); break;
+      case 'sachk': onSaChk(false); break;
+      case 'saskip': onSaChk(true); break;
+      case 'safix': saFix(); break;
+      case 'sam': startRound('sa'); break;
       case 'tipx': S.tip = 2; save(); el.closest('.tipcard').remove(); break;
       case 'logo': S.set.logo = d.v; save(); applyLogo(); toast('앱 색이 바뀌었어요. 홈 화면 아이콘은 지우고 다시 추가하면 바뀌어요'); $$('.sw-c').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.v); }); SND.tap(); vib(8); { var pv = $('.logo-pv svg'); if (pv && !reduced) pv.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-6deg)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } break;
       case 'theme': S.set.theme = d.v; save(); applyTheme(); show(view); break;
@@ -1670,6 +1739,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && e.target.dataset && e.target.dataset.sa != null && e.key === 'Enter') { e.preventDefault(); saEnter(e.target); return; }
     if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) { if (e.key === 'Escape' && $('#askp')) askClose(); return; }
     if (view.name === 'quiz' && R) {
       var it = R.list[R.i];
@@ -1682,6 +1752,18 @@
     if (view.name === 'boltrun') { if (e.key === 'ArrowRight' || /^[oO]$/.test(e.key)) boltAnswer(1); if (e.key === 'ArrowLeft' || /^[xX]$/.test(e.key)) boltAnswer(0); }
     if (e.key === 'Escape') { if ($('#askp')) askClose(); else if ($('.peek')) peekClose(); else if ($('#win')) winClose(); }
   });
+
+  // 주관식 칸의 엔터: 한글 조합 중 엔터(아이폰·맥 Safari는 조합 중 한 번만 보냄)도 조합이 끝난 뒤 값으로 처리
+  var saEntT = 0;
+  function saEnter(t) {
+    if (Date.now() - saEntT < 120) return; saEntT = Date.now();
+    setTimeout(function () {
+      if (!R || !R.cur) return;
+      if (R.cur.done) { next(); return; }
+      var ins = $$('#saw input'), i = ins.indexOf(t);
+      if (i >= 0 && i < ins.length - 1 && !ins[i + 1].value) ins[i + 1].focus(); else onSaChk(false);
+    }, 60);
+  }
 
   /* ---------- 시작 ---------- */
   var first = history.state && history.state.name && history.state.name !== 'quiz' && history.state.name !== 'result' && history.state.name !== 'boltrun' && history.state.name !== 'boltres' ? history.state : { name: 'home' };
