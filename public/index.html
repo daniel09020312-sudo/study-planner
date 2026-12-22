@@ -2690,6 +2690,7 @@ html.solo .rmore>.stack{display:contents}
 html.solo #view-report>.cols>.stack,html.solo #view-report>.cols>.rmore,html.solo #view-report>.cols>.rmore>.stack{display:contents}
 html.solo #view-report>.cols .card{break-inside:avoid;display:block;margin:0 0 16px;width:100%}
 html.solo #view-report>.cols.rmore{margin-top:0}}
+.trow.gms{gap:6px;flex-wrap:wrap}.trow.gms input{width:64px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;text-align:center}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -3101,7 +3102,7 @@ var S={ready:false,net:null,readOnly:false,tab:'cal',vtab:'cal',leaving:false,sw
   modal:null,closing:false,cmp:null,evd:null,post:null,wheel:null,check:null,missed:null,autoReward:null,pt:null,lastToday:today(),sound:lsGet('gbb_sound')!=='off',pickFor:null};
 S.locks={};S.flags={};S.plans={};S.gifts={};S.inbox={};S.reads={};S.wb={};S.ib=null;S.bulkOpen=false;S.frAll=false;S.pruned=false;S.gdRej=false;S.pastOpen=false;S.moreOpen=false;S.pl=null;S.plOpen={};S.plShowDone=false;S.plGroup=lsGet('gbb_plgroup')==='sub'?'sub':'due';S.gGroup=(function(v){return v==='sub'||v==='plan'?v:'none';})(lsGet('gbb_ggroup'));S.gSel=null;S.gEdit=null;S.mlog=[];S.mseq=0;S.tmode=(function(m){return m==='pomo'||m==='goal'?m:'sw';})(lsGet('gbb_tmode'));
 S.pomo=(function(){var p=null;try{p=JSON.parse(lsGet('gbb_pomo')||'null');}catch(e){}p=p&&typeof p==='object'?p:{};return {f:clampN(p.f,10,90,25),b:clampN(p.b,3,30,5)};})();
-S.goal=clampN(lsGet('gbb_goal'),10,240,60);S.tstyle=lsGet('gbb_tstyle')||'ring';S.playTab=lsGet('gbb_playtab')||'bingo';S.pomoCustom=false;S.goalCustom=false;S.myPh=null;S.phKey=null;
+S.goal=goalClamp(lsGet('gbb_goal'),60);S.tstyle=lsGet('gbb_tstyle')||'ring';S.playTab=lsGet('gbb_playtab')||'bingo';S.pomoCustom=false;S.goalCustom=false;S.myPh=null;S.phKey=null;
 S.setup=false;S.setupErr='';S.remote=null;S.importMsg='';S.join=null;S.jst={err:'',busy:false,fails:0,until:0};S.roomInfo=null;S.nrSubj=true;S.nrBusy=false;S.codeTried=false;
 S.songMood='';S.songFilter='';S.songRoll=null;S.songShow={};S.songLim=0;S.songOpen=null;S.msgSel=null;S.msgEdit=null;S.stkOpen=false;S.stkPack='basic';S.busyMsg=false;S.focusAfter=null;S.pin=null;S.auth={};S.pinAsked={};
 try{S.auth=obj(JSON.parse(lsGet('gbb_auth')||'{}'));S.pinAsked=obj(JSON.parse(lsGet('gbb_pinask')||'{}'));}catch(e){}
@@ -3156,6 +3157,7 @@ function dayOf(V,mid,date){
   var r0={mid:mid,date:date,goals:arr(d.goals),mins:obj(d.mins),manual:obj(d.manual),certAt:d.certAt||null,in:d.in||null,focus:d.focus||null};
   if(d.hh)r0.hh=obj(d.hh);
   if(d.ord)r0.ord=1;
+  if(d.sx)r0.sx=obj(d.sx);
   return r0;
 }
 function skipOf(V,mid){
@@ -3176,6 +3178,14 @@ function liveOf(V,mid){var L=V.live[mid];return L&&L.start?L:null;}
 var MAXRUN=5*3600000;
 function runStart(L){return +L.run||+L.start||0;}
 function isStale(L){return Date.now()-runStart(L)>MAXRUN;}
+function goalClamp(v,d){v=+v;if(!(v>0))return d==null?60:d;v=Math.round(v*60)/60;return Math.max(1/6,Math.min(300,v));}
+function fmtGoal(m){var t=Math.max(0,Math.round((+m||0)*60)),h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60,r=[];if(h)r.push(h+'시간');if(mm)r.push(mm+'분');if(ss||!r.length)r.push(ss+'초');return r.join(' ');}
+function fmtSec(t){t=Math.max(0,Math.round(+t||0));var h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60,r=[];if(h)r.push(h+'시간');if(mm)r.push(mm+'분');if(ss||!r.length)r.push(ss+'초');return r.join(' ');}
+function secTail(L,now){
+  var r=Math.floor(lv(L,now).focus/1000)%60;if(!(r>0)||!L.sid)return;
+  editDay(today(),function(d){d.sx=obj(d.sx);var v=(+d.sx[L.sid]||0)+r;if(v>=60){v-=60;d.mins[L.sid]=Math.min(1200,(+d.mins[L.sid]||0)+1);hhAdd(d,L.sid,1);}if(v)d.sx[L.sid]=v;else delete d.sx[L.sid];if(!Object.keys(d.sx).length)delete d.sx;});
+}
+function goalFromDraft(){var m=S.draft.goalM,s=S.draft.goalS;if(m==null&&s==null)return;var g=goalClamp((+(m==null?Math.floor(S.goal):m)||0)+(+(s==null?Math.round(S.goal*60)%60:s)||0)/60,S.goal);S.goal=g;S.goalCustom=true;lsSet('gbb_goal',String(g));delete S.draft.goalM;delete S.draft.goalS;}
 function clampN(v,lo,hi,d){v=Math.round(+v);return v>=lo&&v<=hi?v:d;}
 var RING=565.49,TMODES=[['sw','스톱워치'],['pomo','뽀모도로'],['goal','목표 시간']],POMOS=[[25,5],[50,10]],GOALS=[30,50,60,90,120];
 /* 지금 타이머 상태: 종류, 쉬는 중인지, 남은 시간, 집중한 시간 */
@@ -3221,13 +3231,13 @@ function setFlip(el,t){
 function faceInfo(V,L,o){
   var sl=esc(subLabel(V,L.sid)),f={text:lvText(o),pie:lvPie(L,o)};
   if(o.mode==='pomo'){f.top=o.rest?'쉬는 시간':o.n+'번째 집중';f.sub=o.rest?'다음은 '+(o.n+1)+'번째 집중':sl;}
-  else if(o.mode==='goal'){f.top='목표 '+fmtMins(L.g);f.sub=sl;}
+  else if(o.mode==='goal'){f.top='목표 '+fmtGoal(L.g);f.sub=sl;}
   else{f.top='공부 중';f.sub=sl;}
   return f;
 }
 function faceIdle(m,p,g){
   if(m==='pomo')return {idle:true,text:fmtLeft(p.f*60000),top:'집중 '+p.f+'분, 쉬기 '+p.b+'분',sub:'시작 전',pie:p.f/Math.max(60,p.f)};
-  if(m==='goal')return {idle:true,text:fmtLeft(g*60000),top:'목표 '+fmtMins(g),sub:'시작 전',pie:g/Math.max(60,g)};
+  if(m==='goal')return {idle:true,text:fmtLeft(g*60000),top:'목표 '+fmtGoal(g),sub:'시작 전',pie:g/Math.max(60,g)};
   return {idle:true,text:'00:00:00',top:'스톱워치',sub:'시작 전',pie:0};
 }
 function faceHtml0(st,mid,o,f){
@@ -3263,7 +3273,7 @@ function timerBody(V,L,sel,subs){
   if(!L&&m==='goal'){
     var gc=S.goalCustom||GOALS.indexOf(g)<0;
     h+='<div class="tset" id="tset-goal"><div class="chips">'+GOALS.map(function(x){return '<button class="chip" data-act="goal-set" data-v="'+x+'" aria-pressed="'+(!gc&&g===x?'true':'false')+'">'+fmtMins(x)+'</button>';}).join('')+'<button class="chip" data-act="goal-custom" aria-pressed="'+(gc?'true':'false')+'">직접 설정</button></div>';
-    if(gc)h+='<div class="trow"><span>목표</span><div class="amt"><button data-act="goal-adj" data-d="-10" aria-label="10분 줄이기">-10</button><b>'+fmtMins(g)+'</b><button data-act="goal-adj" data-d="10" aria-label="10분 늘리기">+10</button></div></div>';
+    if(gc){var gt=Math.round(g*60);h+='<div class="trow"><span>목표</span><div class="amt"><button data-act="goal-adj" data-d="-1" aria-label="1분 줄이기">-1분</button><b>'+fmtGoal(g)+'</b><button data-act="goal-adj" data-d="1" aria-label="1분 늘리기">+1분</button></div></div><div class="trow gms"><span>직접</span><input type="number" inputmode="numeric" min="0" max="300" id="goalM" data-draft="goalM" data-enter="goal-apply" value="'+Math.floor(gt/60)+'" aria-label="목표 분"><span>분</span><input type="number" inputmode="numeric" min="0" max="59" id="goalS" data-draft="goalS" data-enter="goal-apply" value="'+(gt%60)+'" aria-label="목표 초"><span>초</span><button class="btn small" data-act="goal-apply">정하기</button></div>';}
     h+='</div>';
   }
   if(L){
@@ -5189,7 +5199,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1797899854';
+var APP_BUILD='1797915962';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -5307,7 +5317,7 @@ function lockState(V,L,now){
     dur=o.rest?b:f;pos=o.rest?w-f:w;
   }else if(o.mode==='goal'){
     title=lockMinsDone(o.e)+' · '+sub;
-    artist=o.over?'목표 '+fmtMins(+L.g)+' 채움':'목표 '+fmtMins(+L.g)+' · '+lockMinsLeft(o.left);
+    artist=o.over?'목표 '+fmtGoal(+L.g)+' 채움':'목표 '+fmtGoal(+L.g)+' · '+lockMinsLeft(o.left);
     dur=(+L.g)*60;pos=Math.min(dur,o.e/1000);
   }else{
     title=lockMinsDone(o.e)+' · '+sub;artist='공부방 스톱워치';dur=MAXRUN/1000;pos=Math.min(dur,o.e/1000);
@@ -9284,9 +9294,9 @@ function flagCard(V,k){
   return h+'</section>';
 }
 function viewRoom(V){
-  var t=today(),L=liveOf(V,V.me),day=dayOf(V,V.me,t),subs=mySubs(V),sel=S.draft.timeSub||(L?L.sid:(subs[0]?subs[0].id:'etc')),total=sumMins(day.mins)+sumMins(day.manual);
+  var t=today(),L=liveOf(V,V.me),day=dayOf(V,V.me,t),subs=mySubs(V),sel=S.draft.timeSub||(L?L.sid:(subs[0]?subs[0].id:'etc')),total=sumMins(day.mins)+sumMins(day.manual),totS=total*60+sumMins(day.sx);
   var h='<div class="view" id="view-room"><header class="vhead"><div><h1>공부방</h1><p>'+(isSolo(V)?'과목을 고르고 타이머를 켜서 공부 시간을 잽니다.':'타이머를 켜면 모두에게 공부 중으로 보입니다.')+'</p></div></header><div class="cols"><div class="stack">';
-  h+='<section class="card" id="c-timer" style="--k:0"><div class="ct"><h2>공부 타이머<small>오늘 '+fmtMins(total)+'</small></h2>'+(L?'<button class="btn small soft" data-act="focus-open">크게 보기</button>':'')+'</div>'+studyGoalBar(V,total);
+  h+='<section class="card" id="c-timer" style="--k:0"><div class="ct"><h2>공부 타이머<small>오늘 '+fmtSec(totS)+'</small></h2>'+(L?'<button class="btn small soft" data-act="focus-open">크게 보기</button>':'')+'</div>'+studyGoalBar(V,total);
   h+=timerBody(V,L,sel,subs);
   h+=lockRow(L);
   h+='<div class="sec"><h3>직접 입력<small>타이머 없이 공부한 시간</small></h3><div class="tbtns"><button class="btn" data-act="time-add" data-m="10">+10분</button><button class="btn" data-act="time-add" data-m="30">+30분</button><button class="btn" data-act="time-add" data-m="60">+1시간</button></div><p class="hint solox" style="margin-top:8px">직접 입력은 하루 1시간까지 점수에 들어갑니다.</p>';
@@ -9298,11 +9308,11 @@ function viewRoom(V){
     h+='</ul>';
   }
   h+='</div>';
-  var keys={};Object.keys(day.mins).concat(Object.keys(day.manual)).forEach(function(x){if((+day.mins[x]||0)+(+day.manual[x]||0)>0)keys[x]=1;});
+  var keys={};Object.keys(day.mins).concat(Object.keys(day.manual),Object.keys(obj(day.sx))).forEach(function(x){if((+day.mins[x]||0)+(+day.manual[x]||0)+(+obj(day.sx)[x]||0)>0)keys[x]=1;});
   keys=Object.keys(keys);
   if(keys.length){
     h+='<div class="sec"><h3>오늘 기록</h3><ul class="times">';
-    keys.forEach(function(x){var a=+day.mins[x]||0,b=+day.manual[x]||0;h+='<li id="tm-'+esc(x)+'"><span>'+esc(subLabel(V,x))+(b?'<small>직접 입력 '+fmtMins(b)+'</small>':'')+'</span><span><b>'+fmtMins(a+b)+'</b></span></li>';});
+    keys.forEach(function(x){var a=+day.mins[x]||0,b=+day.manual[x]||0,c=+obj(day.sx)[x]||0;h+='<li id="tm-'+esc(x)+'"><span>'+esc(subLabel(V,x))+(b?'<small>직접 입력 '+fmtMins(b)+'</small>':'')+'</span><span><b>'+fmtSec((a+b)*60+c)+'</b></span></li>';});
     h+='</ul></div>';
   }
   return h+'</section>'+cgCard(V,1)+togetherCard(V,2)+'</div><div class="stack">'+songsCard(V,1)+(isSolo(V)?goalsCard(V,t,2):'')+peopleCard(V,t,2)+flagCard(V,3)+quietCard(V,4)+'</div></div></div>';
@@ -10047,7 +10057,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 22일 09:37</p>';
+  b+='<p class="hint appver">앱 버전 12월 22일 14:06</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10350,13 +10360,13 @@ function startTimer(){
   var V=view();if(!V.me||!need()||liveOf(V,V.me))return;
   var subs=mySubs(V),sid=S.draft.timeSub||(subs[0]?subs[0].id:'etc'),now=Date.now(),d={sid:sid,start:now,flushed:now,cm:0};
   if(S.tmode==='pomo'){d.mode='pomo';d.f=S.pomo.f;d.b=S.pomo.b;}
-  else if(S.tmode==='goal'){d.mode='goal';d.g=S.goal;}
+  else if(S.tmode==='goal'){goalFromDraft();d.mode='goal';d.g=S.goal;}
   if(d.mode&&S.sound)primeAudio();
   S.myPh=null;save('live/'+V.me,d);
 }
 function stopTimer(){
   var V=view(),L=V.me&&liveOf(V,V.me);if(!L||!need())return;
-  flagSession(V,L,Date.now());flushLive(L,Date.now());save('live/'+V.me,null);S.check=null;endFocus();askFocusDone();
+  flagSession(V,L,Date.now());secTail(L,Date.now());flushLive(L,Date.now());save('live/'+V.me,null);S.check=null;endFocus();askFocusDone();
 }
 function askFocusDone(){var V=view(),d=dayOf(V,V.me,today()),g=d.focus&&d.goals.filter(function(x){return x.id===d.focus&&!x.done;})[0];if(g){S.modal={type:'askdone',id:g.id};S.closing=false;}}
 function skipRest(){
@@ -10427,8 +10437,8 @@ function tick(){
     var L=liveOf(V,V.me);
     if(L){
       var o=memo[V.me]||lv(L,now),pend=Math.floor(o.focus/60000)-credited(L);
-      if(now-runStart(L)>MAXRUN){flagSession(V,L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();flash('타이머가 5시간을 넘어 자동으로 끝났습니다.');render();}
-      else if(o.over){flagSession(V,L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();beep();flash('목표한 '+fmtMins(L.g)+'을 채웠습니다. 공부 시간에 기록했습니다.');askFocusDone();render();}
+      if(now-runStart(L)>MAXRUN){flagSession(V,L,now);secTail(L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();flash('타이머가 5시간을 넘어 자동으로 끝났습니다.');render();}
+      else if(o.over){flagSession(V,L,now);secTail(L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();beep();flash('목표한 '+fmtGoal(L.g)+'을 채웠습니다. 공부 시간에 기록했습니다.');askFocusDone();render();}
       else{
         if(S.myPh&&S.myPh.s===+L.start&&S.myPh.rest!==o.rest){beep();flash(o.rest?'집중 '+L.f+'분이 끝났습니다. '+L.b+'분 쉬세요.':'쉬는 시간이 끝났습니다. '+o.n+'번째 집중을 시작합니다.');}
         S.myPh={s:+L.start,rest:o.rest};
@@ -11518,9 +11528,10 @@ function act(name,el){
       if(tpk==='f')S.pomo.f=Math.max(10,Math.min(90,S.pomo.f+tpd));else S.pomo.b=Math.max(3,Math.min(30,S.pomo.b+tpd));
       S.pomoCustom=true;lsSet('gbb_pomo',JSON.stringify(S.pomo));break;
     }
-    case 'goal-set':S.goal=clampN(el.getAttribute('data-v'),10,240,60);S.goalCustom=false;lsSet('gbb_goal',String(S.goal));break;
+    case 'goal-set':S.goal=goalClamp(el.getAttribute('data-v'),60);S.goalCustom=false;lsSet('gbb_goal',String(S.goal));break;
     case 'goal-custom':S.goalCustom=true;break;
-    case 'goal-adj':S.goal=Math.max(10,Math.min(240,S.goal+(+el.getAttribute('data-d')||0)));S.goalCustom=true;lsSet('gbb_goal',String(S.goal));break;
+    case 'goal-apply':goalFromDraft();break;
+    case 'goal-adj':goalFromDraft();S.goal=goalClamp(S.goal+(+el.getAttribute('data-d')||0),S.goal);S.goalCustom=true;lsSet('gbb_goal',String(S.goal));break;
     case 'pomo-skip':skipRest();break;
     case 'focus-open':{
       if(!liveOf(view(),view().me))break;
