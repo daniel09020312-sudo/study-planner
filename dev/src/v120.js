@@ -16,10 +16,10 @@ function ttXApply(){
 }
 function ttXSync(){
   var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
-  if(S.drag||(typeof DR!=='undefined'&&DR)){TTX.t=setTimeout(ttXSync,300);return;}
+  if(S.drag||(typeof DR!=='undefined'&&DR)||(typeof TTS!=='undefined'&&TTS)||TTX.anim){TTX.t=setTimeout(ttXSync,300);return;}
   var cw=ttColW(sc);if(!cw)return;
   var n=ttSpan(),m=sc.querySelectorAll('.ttcol').length,fv=Math.max(0,Math.min(m-n,Math.round(sc.scrollLeft/cw))),from=g.getAttribute('data-from'),ns=addDays(from,fv);
-  if(Math.abs(sc.scrollLeft-fv*cw)>2){sc.scrollLeft=Math.round(fv*cw);sc.__lx=sc.scrollLeft;}
+  if(Math.abs(sc.scrollLeft-fv*cw)>2&&typeof ttXAnim==='function'){ttXAnim(sc,Math.round(fv*cw),ttXSync);return;}
   if(ns===S.ttStart)return;
   S.ttStart=ns;S.ttSeen=ns;S.ttPick=null;S.vbDir=0;
   if(fv<2||fv+n>m-2){S.ttWinFrom=addDays(ns,-TTW_B);S.ttXSet=true;}
@@ -27,6 +27,6 @@ function ttXSync(){
 }
 document.addEventListener('scroll',function(e){
   var sc=e.target;if(!sc||sc.id!=='ttScroll')return;
-  if(sc.__lx===sc.scrollLeft)return;sc.__lx=sc.scrollLeft;
+  if(sc.__lx===sc.scrollLeft||TTX.anim)return;sc.__lx=sc.scrollLeft;
   clearTimeout(TTX.t);TTX.t=setTimeout(ttXSync,170);
 },true);
