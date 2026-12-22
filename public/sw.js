@@ -1,5 +1,5 @@
 /* 공부방 플래너: 인터넷이 없어도 앱 화면이 열리게 (화면은 새 버전 먼저, 안 되면 저장해 둔 것) */
-var C='gbb-shell-v4';
+var C='gbb-shell-v5';
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']);}).catch(function(){}));
   self.skipWaiting();
@@ -11,7 +11,7 @@ self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;
   var u=new URL(r.url);if(u.origin!==location.origin)return;
   if(/\/version\.txt$/.test(u.pathname))return; // 새 판 확인은 늘 인터넷에서
-  if(/^\/(chem|f451|bio)(\/|$)/.test(u.pathname))return; // 한 입 화학(/chem/), 한 입 단어(/f451/), 한 입 생명(/bio/)은 따로 둔 앱
+  if(/^\/(chem|f451)(\/|$)/.test(u.pathname))return; // 한 입 화학(/chem/), 한 입 단어(/f451/)는 따로 둔 앱
   if(r.mode==='navigate'){
     e.respondWith(fetch(r).then(function(res){if(res.ok&&!res.redirected){var cp=res.clone();caches.open(C).then(function(c){c.put('./',cp);});}return res;}).catch(function(){return caches.match('./');}));
     return;
