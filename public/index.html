@@ -2691,6 +2691,11 @@ html.solo #view-report>.cols>.stack,html.solo #view-report>.cols>.rmore,html.sol
 html.solo #view-report>.cols .card{break-inside:avoid;display:block;margin:0 0 16px;width:100%}
 html.solo #view-report>.cols.rmore{margin-top:0}}
 .trow.gms{gap:6px;flex-wrap:wrap}.trow.gms input{width:64px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;text-align:center}
+.ttb.fx.ttbg{filter:opacity(.5);z-index:0;pointer-events:none;border-style:dashed}
+.ttb.fx.ttbg .tbt,.ttb.fx.ttbg .tbr{pointer-events:auto;align-self:flex-start}
+.ttb.fx.ttbg:hover,.ttb.fx.ttbg:focus-visible{filter:opacity(.75)}
+.ttcol .ttb.td{z-index:1}
+.ttb.ttghost.ttbg{z-index:80;filter:none}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -4146,7 +4151,8 @@ function viewTT(V){
   h+='</div>';
   cols.forEach(function(c){
     var items=c.fx.map(function(b){return {k:'f',b:b,s:b.s,e:b.e};}).concat(c.sc.map(function(x){return {k:'sc',x:x,s:x.s,e:x.e};})).concat(c.pl.map(function(g){return {k:'g',g:g,s:+g.ts,e:+g.te};}));
-    ttLanes(items);
+    var bgs=items.filter(function(it){return it.k==='f'&&it.b.k==='self';});items=items.filter(function(it){return !(it.k==='f'&&it.b.k==='self');});
+    ttLanes(items);bgs.forEach(function(it){it.lane=0;it.lanes=1;it.bg=1;});items=bgs.concat(items);
     h+='<div class="ttcol'+(c.ro?' ro':'')+(c.lk?' lk':'')+(S.ttPick&&!c.ro&&!c.lk?' picking':'')+(c.d===t?' today':'')+'" id="tc-'+c.d+'" '+(c.lk?'':'data-act="tt-slot" ')+'data-d="'+c.d+'" data-r0="'+r0+'" data-r1="'+r1+'" data-hh="'+HH+'" style="height:'+tot+'px">';
     items.forEach(function(it){
       var top=px(it.s),ht=Math.max(16,px(it.e)-top),pos='top:'+top+'px;height:'+ht+'px;left:calc('+it.lane+' * 100% / '+it.lanes+');width:calc(100% / '+it.lanes+');--lc:'+Math.max(1,Math.min(4,Math.floor((ht-23)/16))),cls=(ht<30?' sm':'')+(ht<20?' xs':''),tm=fmtHM(it.s)+'~'+fmtHM(it.e),dr=c.ro||c.lk?'':' data-tdrag="'+it.k+'"';
@@ -4157,7 +4163,7 @@ function viewTT(V){
       }else if(it.k==='f'){
         var b=it.b,lab=b.t||TTK[b.k],per=b.k==='school'?schPeriods(V,c.d,b):[],ps='';
         per.forEach(function(x){ps+='<i class="tper" style="top:'+(px(x.s)-px(b.s))+'px;height:'+Math.max(10,px(x.e)-px(x.s))+'px;--pc:'+SGRAY+'" aria-hidden="true"><b>'+(x.i+1)+'</b>'+esc(x.c.name)+'</i>';});
-        h+='<div class="ttb fx k-'+b.k+cls+(b.moved?' moved':'')+''+(per.length?' hasp':'')+'" id="tb-'+esc(b.id)+'-'+c.d+'" role="button" tabindex="0" data-act="tt-open" data-k="f" data-id="'+esc(b.id)+'"'+dr+dat+' style="'+pos+''+'" aria-label="'+esc(lab+', '+tm)+'">'+ps+'<span class="tbt">'+esc(lab)+(b.k==='self'&&lab!=='자습'?'<em class="sjb">자습</em>':'')+'</span><small>'+tm+'</small>'+(fxSubs(V,b).length?'<small class="tbs">'+esc(fxSubs(V,b).map(function(s){return n===1?V.subName[s]:subAbbr(V,s);}).join(' · '))+'</small>':'')+(c.ro||c.lk?'':'<i class="tbr" aria-hidden="true"></i>')+'</div>';
+        h+='<div class="ttb fx k-'+b.k+(it.bg?' ttbg':'')+cls+(b.moved?' moved':'')+''+(per.length?' hasp':'')+'" id="tb-'+esc(b.id)+'-'+c.d+'" role="button" tabindex="0" data-act="tt-open" data-k="f" data-id="'+esc(b.id)+'"'+dr+dat+' style="'+pos+''+'" aria-label="'+esc(lab+', '+tm)+'">'+ps+'<span class="tbt">'+esc(lab)+(b.k==='self'&&lab!=='자습'?'<em class="sjb">자습</em>':'')+'</span><small>'+tm+'</small>'+(fxSubs(V,b).length?'<small class="tbs">'+esc(fxSubs(V,b).map(function(s){return n===1?V.subName[s]:subAbbr(V,s);}).join(' · '))+'</small>':'')+(c.ro||c.lk?'':'<i class="tbr" aria-hidden="true"></i>')+'</div>';
       }else{
         var g=it.g,sub=g.sid&&V.subName[g.sid];
         h+='<div class="ttb td'+cls+(g.done?' done':'')+'" id="tb-'+esc(g.id)+'" role="button" tabindex="0" data-act="tt-open" data-k="g" data-id="'+esc(g.id)+'"'+dr+dat+' style="'+pos+';--sc:'+goalCol(V,g)+'" aria-label="'+esc(g.text+', '+tm)+'">'+(c.mode!=='plan'?'<button class="ttbchk'+(g.done?' on':'')+'" data-act="goal-toggle" data-date="'+c.d+'" data-id="'+esc(g.id)+'" aria-pressed="'+(g.done?'true':'false')+'" aria-label="'+esc(g.text)+' 완료 표시"><span></span></button>':'')+'<span class="tbt">'+esc(g.text)+'</span><small>'+tm+(sub?' · '+esc(sub):'')+'</small>'+(c.ro||c.lk?'':'<i class="tbr" aria-hidden="true"></i>')+'</div>';
@@ -4201,7 +4207,7 @@ function ttFill(){
   var t=today(),win=ttWin(V),nm=nowMin(),paths=[],plan=[],left=0,n=0;
   ttDays().filter(function(d){return d>=t;}).forEach(function(d){
     var day=dayOf(V,V.me,d),un=day.goals.filter(function(g){return !placed(g)&&!g.done&&!g.mv;});if(!un.length)return;
-    var busy=fixedOn(V,d).map(function(b){return [b.s,b.e];}).concat(schItems(V,d).map(function(b){return [b.s,b.e];})).concat(day.goals.filter(placed).map(function(g){return [+g.ts,+g.te];}));
+    var busy=fixedOn(V,d).filter(function(b){return b.k!=='self';}).map(function(b){return [b.s,b.e];}).concat(schItems(V,d).map(function(b){return [b.s,b.e];})).concat(day.goals.filter(placed).map(function(g){return [+g.ts,+g.te];}));
     var cur=win.s,set={},k=0;if(d===t)cur=Math.max(cur,Math.ceil((nm+5)/10)*10);
     un.forEach(function(g){
       var dur=60,s=cur;
@@ -5199,7 +5205,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1797915962';
+var APP_BUILD='1797917500';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10057,7 +10063,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 22일 14:06</p>';
+  b+='<p class="hint appver">앱 버전 12월 22일 14:31</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
