@@ -2677,6 +2677,10 @@ html.wbon,html.wbon body{overflow:hidden}
 .thumbs .thi img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:block}
 .thumbs .thx{position:absolute;top:-4px;right:-4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:24px;padding:0;cursor:pointer}
 .thumbs .hint{flex:1}
+html.solo #navs [data-tab="rank"],html.solo #navs [data-tab="play"],html.solo #navs [data-tab="board"],html.solo #navs [data-tab="chat"],html.solo #moreMenu [data-tab="rank"],html.solo #moreMenu [data-tab="play"],html.solo #moreMenu [data-tab="board"],html.solo #shopBtn{display:none!important}
+html.solo #c-songs,html.solo #c-tg,html.solo #c-cg,html.solo #c-people,html.solo #c-quiet,html.solo #c-flags,html.solo #c-rules,html.solo #c-badges,html.solo .cert,html.solo .attp{display:none!important}
+.solosec .seg{margin-top:4px}
+.solosec .hint b{color:var(--ink)}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -3917,7 +3921,7 @@ function viewCal(V){
   if(dd>0)h+='<button class="pill pillbtn" data-act="open" data-modal="exam">2차 시험<b>D-'+dd+'</b></button>';
   if(t>=START&&t<=END){
     var x=obj(V.days[V.me+'_'+t]);
-    h+=x.in?'<span class="pill">연속 출석<b>'+V.sc[V.me][t].streak+'일</b></span>':'<button class="btn small primary" data-act="open" data-modal="reward">출석하기</button>';
+    h+=x.in?'<span class="pill attp">연속 출석<b>'+V.sc[V.me][t].streak+'일</b></span>':'<button class="btn small primary attp" data-act="open" data-modal="reward">출석하기</button>';
   }
   h+='</div></header><div class="calwrap vbody'+(S.vbDir?' side':'')+'" id="vb-cal-'+ym+'" style="--vd:'+S.vbDir+'"><section class="card calcard" id="c-cal-'+ym+'" style="--k:0"><div class="cal">';
   DOW.forEach(function(x,i){h+='<div class="dow'+(i===0?' sun':'')+'">'+x+'</div>';});
@@ -5176,7 +5180,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1796871233';
+var APP_BUILD='1797897413';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -8325,6 +8329,37 @@ function gNumSave(date){
   flash('할 순서를 정했습니다.'+(gs?' 과목순 자동 정렬은 껐습니다.':''),sn);
 }
 
+/* ---------- v117: 개인용 방(meta/config solo=1). 혼자 쓰는 방이라 순위·도전·게시판·메시지 탭, 상점, 점수·출석·인증·배지 알림, 같이 공부하기·반 목표·노동요 같은 칸을 숨기고 할 일·타이머·시간표·진도·리포트만 남김 ---------- */
+var SOLO_HIDE=['rank','play','board','chat'];
+function isSolo(V){V=V||V0;return !!(V&&V.cfg&&V.cfg.solo);}
+(function(){
+  function guard(fn){return function(V){if(isSolo(V))return;return fn.apply(this,arguments);};}
+  eggTick=guard(eggTick);finRevTick=guard(finRevTick);cgTick=guard(cgTick);meetTick=guard(meetTick);lotTick=guard(lotTick);afterPlay=guard(afterPlay);
+  var pop0=pop;pop=function(d){if(isSolo())return;return pop0.apply(this,arguments);};
+})();
+/* 겨울방학 시간표(2026-12-20 ~ 2027-01-02). 매그나는 가서 자습. 시간표 '이 날만 일정'(progress.<나>.tt.x)에 넣음, id가 w27로 시작 */
+var WINTER27=(function(){
+  var E={};function e(d,a,b,k,t){(E[d]=E[d]||[]).push([a,b,k,t]);}
+  function A(d,ml){e(d,'08:30','12:00','etc','매그나 자습');e(d,'12:00','13:10','etc',ml||'점심');e(d,'13:10','18:00','etc','매그나 자습');e(d,'18:00','19:00','etc','저녁');e(d,'19:00','22:00','academy','수학');}
+  function B(d,ml,ev){e(d,'08:30','12:00','etc','매그나 자습');e(d,'12:00','13:10','etc',ml||'점심');e(d,'13:10','17:20','etc','매그나 자습');e(d,'17:20','18:30','etc','저녁');e(d,'18:30','22:00','etc',ev||'매그나 자습');}
+  function C(d){e(d,'09:00','12:00','academy','수학');e(d,'12:00','13:10','etc','점심');e(d,'13:10','17:20','etc','매그나 자습');e(d,'17:20','18:30','etc','저녁');e(d,'18:30','22:00','etc','매그나 자습');}
+  e('2026-12-20','18:00','21:00','academy','오르다 국어');
+  A('2026-12-21');B('2026-12-22','점심(급식)');A('2026-12-23');B('2026-12-24','점심(급식)');B('2026-12-25');C('2026-12-26');
+  e('2026-12-27','09:00','12:30','academy','시대인재 국어');e('2026-12-27','13:30','17:00','academy','시대인재 통과');e('2026-12-27','18:20','22:00','academy','시대인재 통사');
+  B('2026-12-29','점심(급식)','매그나 자습·수능영어 인강');A('2026-12-30');
+  e('2027-01-01','08:30','12:00','etc','매그나 자습');e('2027-01-01','12:00','13:10','etc','점심');e('2027-01-01','13:10','14:00','etc','매그나 자습');e('2027-01-01','14:00','16:00','academy','엘리트 화학');e('2027-01-01','16:00','17:20','etc','매그나 자습');e('2027-01-01','17:20','18:30','etc','저녁');e('2027-01-01','18:30','22:00','etc','매그나 자습');
+  C('2027-01-02');
+  return E;
+})();
+function w27Has(V){var x=ttData(V).x;return Object.keys(x).some(function(d){return arr(x[d]).some(function(b){return b&&String(b.id||'').indexOf('w27')===0;});});}
+function w27Put(){
+  var V=view();if(!V.me||!need())return false;
+  var lim=addDays(today(),-21);
+  editTT(function(T){Object.keys(WINTER27).forEach(function(d){if(d<lim)return;var a=arr(T.x[d]).filter(function(b){return !(b&&String(b.id||'').indexOf('w27')===0);});WINTER27[d].forEach(function(r,i){var p=function(t){var q=t.split(':');return +q[0]*60+(+q[1]);};a.push({id:'w27'+d.replace(/-/g,'')+i,k:r[2],t:r[3],s:p(r[0]),e:p(r[1])});});T.x[d]=a;});});
+  return true;
+}
+function w27Del(){editTT(function(T){Object.keys(T.x).forEach(function(d){T.x[d]=arr(T.x[d]).filter(function(b){return !(b&&String(b.id||'').indexOf('w27')===0);});});});}
+
 /* ---------- 방: 참여 코드, 새 방, 방 바꾸기 (웹 판) ---------- */
 // 참여 링크: 사이트주소#join=<저장소 이름>  -> 참여 코드 6자리 -> 이름 고르기
 // 코드 연결: rooms/joincode-<코드> = {r:방 id, n:방 이름, at}
@@ -8469,6 +8504,11 @@ function roomSec(V){
   var h='<div class="sec rmsec"><h3>방</h3><div class="rmbox"><div><small>지금 방</small><b>'+esc(roomName())+'</b></div><div><small>참여 코드</small><b class="rmcode">'+(ri.code?fmtCode(ri.code):'만드는 중')+'</b></div></div>';
   if(S.net.size)h+='<p class="hint rmsz">이 방 기록 '+fmtBytes(S.net.size())+' · 이 기기가 이번 달 받은 양 '+fmtBytes(dlMonth())+'</p>';
   h+='<div class="row" style="margin-top:10px"><button class="btn small primary" data-act="open" data-modal="invite"'+(ri.code?'':' disabled')+'>친구 초대하기</button>'+(isAdm&&ri.code?'<button class="btn small" data-act="open" data-modal="roomadm">방 이름, 코드 바꾸기</button>':'')+(isStandalone()?'':'<button class="btn small" data-act="open" data-modal="a2hs">앱으로 추가하기</button>')+'</div>';
+  if(isAdm||isSolo(V)){h+='<div class="solosec" style="margin-top:12px"><label class="lb" style="margin-top:0">방 종류</label>';
+    if(isAdm)h+='<div class="seg mini" role="group" aria-label="방 종류" style="grid-template-columns:1fr 1fr"><button data-act="room-solo" data-v="0" aria-pressed="'+(isSolo(V)?'false':'true')+'">팀용</button><button data-act="room-solo" data-v="1" aria-pressed="'+(isSolo(V)?'true':'false')+'">'+(S.confirm==='solo1'?'한 번 더 누르면 개인용':'개인용')+'</button></div>';
+    h+='<p class="hint" style="margin-top:6px">'+(isSolo(V)?'<b>개인용 방</b>입니다. 할 일, 타이머, 시간표, 진도, 리포트만 보입니다.':'팀용 방입니다. 개인용으로 바꾸면 순위·도전·게시판·메시지·상점과 점수·배지가 숨겨집니다(기록은 지우지 않음).')+'</p>';
+    if(isSolo(V)&&V.me)h+='<div class="row" style="margin-top:8px">'+(w27Has(V)?'<button class="btn small" data-act="w27-put">겨울방학 시간표 다시 넣기</button><button class="btn small" data-act="w27-del">'+(S.confirm==='w27del'?'한 번 더 누르면 뺍니다':'겨울방학 시간표 빼기')+'</button>':'<button class="btn small primary" data-act="w27-put">겨울방학 시간표(12/20~1/2) 넣기</button>')+'</div>';
+    h+='</div>';}
   h+='<div class="rmacts"><button class="rmact mv" data-act="open" data-modal="rooms"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg></i><span><b>방 옮기기</b><small>다른 방으로 가기</small></span></button>';
   h+='<button class="rmact nw" data-act="open" data-modal="newroom"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span><b>새로운 방 만들기</b><small>기록은 새로 시작</small></span></button>'+(crRooms().length?'<button class="rmact cr" data-act="open" data-modal="carry"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></i><span><b>다른 방에서 가져오기</b><small>내 일정, 할 일, 시간표, 과목 설정</small></span></button>':'')+'</div></div>';
   return h;
@@ -8502,6 +8542,8 @@ function modalNewRoom(V){
   b+='<label class="lb" for="nrName">방 이름</label><input id="nrName" type="text" maxlength="16" data-draft="nrName" placeholder="예: 2학년 공부방">';
   b+='<label class="lb" for="nrPeople">참여할 사람</label><textarea id="nrPeople" rows="4" data-draft="nrPeople" placeholder="한 줄에 한 명씩 적으세요. 맨 위가 방장입니다."></textarea>';
   b+='<p class="hint" style="margin-top:6px">비워 두어도 됩니다. 들어온 친구가 자기 이름을 직접 추가할 수 있습니다.</p>';
+  b+='<label class="lb">방 종류</label><div class="seg mini" role="group" aria-label="방 종류" style="grid-template-columns:1fr 1fr"><button data-act="nr-solo" data-v="0" aria-pressed="'+(S.nrSolo?'false':'true')+'">팀용 (친구들과)</button><button data-act="nr-solo" data-v="1" aria-pressed="'+(S.nrSolo?'true':'false')+'">개인용 (나 혼자)</button></div><p class="hint" style="margin-top:6px">'+(S.nrSolo?'개인용 방에는 순위·도전·게시판·메시지·상점과 점수·배지가 없습니다. 위 참여할 사람 칸의 맨 위 이름(없으면 \'나\')으로 들어갑니다.':'친구들과 같이 쓰는 방입니다.')+'</p>';
+  if(S.nrSolo)b+='<button class="nrchk" data-act="nr-w27" aria-pressed="'+(S.nrW27!==false?'true':'false')+'"><i aria-hidden="true"></i>겨울방학 시간표(12/20~1/2) 넣기</button>';
   b+='<button class="nrchk" data-act="nr-subj" aria-pressed="'+(S.nrSubj?'true':'false')+'"><i aria-hidden="true"></i>지금 방의 과목 목록 그대로 쓰기</button>';
   b+='<div class="row" style="margin-top:12px"><button class="btn primary" data-act="nr-make"'+(S.nrBusy?' disabled':'')+'>'+(S.nrBusy?'만드는 중':'새로운 방 만들기')+'</button></div></div>';
   return dlg('',{id:'newroom',t:'새로운 방 만들기'},b);
@@ -8521,6 +8563,7 @@ function makeRoom(){
   delete cfg.roster;delete cfg.admin;
   cfg.roster=ppl.map(function(n,i){return {id:'m'+(i+1),name:n};});
   if(typeof cfg.certHour!=='number')cfg.certHour=29;
+  delete cfg.solo;if(S.nrSolo){cfg.solo=1;ppl=(ppl.length?ppl:['나']).slice(0,1);cfg.roster=ppl.map(function(n,i){return {id:'m'+(i+1),name:n};});}
   S.nrBusy=true;render();
   newCode(url).then(function(code){
     var now=Date.now(),jobs=[[room+'/d/meta/config',cfg],[room+'/d/meta/room',{name:nm,code:code,at:now}]];
@@ -8530,8 +8573,9 @@ function makeRoom(){
     function next(){if(i>=jobs.length)return Promise.resolve();var j=jobs[i++];return fbRaw(url,j[0],'PUT',j[1]).then(next);}
     return next().then(function(){
       if(ppl.length){try{localStorage.setItem('gbb_me@'+room,'m1');localStorage.setItem('gbb_pinask@'+room,JSON.stringify({m1:1}));}catch(e){}}
-      try{sessionStorage.setItem('gbb_newroom','1');}catch(e){}
+      if(!S.nrSolo){try{sessionStorage.setItem('gbb_newroom','1');}catch(e){}}
       S.draft.nrName='';S.draft.nrPeople='';persistDrafts();
+      if(S.nrSolo&&S.nrW27!==false){try{sessionStorage.setItem('gbb_w27',room);}catch(e){}}
       goRoom({url:url,room:room,name:nm,code:code});
     });
   }).catch(function(){S.nrBusy=false;flash('방을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');render();});
@@ -9979,7 +10023,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 10일 11:53</p>';
+  b+='<p class="hint appver">앱 버전 12월 22일 08:56</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10069,6 +10113,7 @@ function paintBanner(){
 function render(){
   if(S.drag){S.dragDirty=true;return;}
   var V=view();V0=V;
+  var solo=isSolo(V);document.documentElement.classList.toggle('solo',solo);if(solo&&SOLO_HIDE.indexOf(S.tab)>=0)S.tab='cal';if(solo&&S.modal&&(S.modal.type==='reward'||S.modal.type==='shop'))S.modal=null;
   var gate=S.setup||!!S.join||(S.ready&&!V.me);
   paintBanner();
   app.className=gate?'gate':'';
@@ -10136,7 +10181,17 @@ function alSync(){
     },180);
   },{passive:true});
 }
+function soloSeedTick(V){
+  if(S.w27Carry&&!S.modal&&!S.check&&V.me){S.w27Carry=false;if(typeof crRooms==='function'&&crRooms().length)setTimeout(function(){if(!S.modal){openModal('carry',null);render();}},300);return;}
+  var fl=null;try{fl=sessionStorage.getItem('gbb_w27');}catch(e){}
+  if(!fl||!S.remote||S.remote.room!==fl||!V.me||!S.ready||!canWrite()||!netFresh())return;
+  try{sessionStorage.removeItem('gbb_w27');}catch(e){}
+  if(!w27Has(V))w27Put();
+  flash('개인용 방을 만들고 겨울방학 시간표를 넣었습니다. 다른 방의 할 일·과목은 설정 > 방 > 다른 방에서 가져오기로 옮길 수 있습니다.');
+  S.w27Carry=true;
+}
 function after(V){
+  try{soloSeedTick(V);}catch(e){}
   afterChat(V);
   try{alSync();}catch(e){}
   try{songDock();}catch(e){}
@@ -10157,7 +10212,7 @@ function after(V){
   S.sync=false;
   persistDrafts();
   var t=today();
-  if(S.ready&&V.me&&!S.modal&&!S.check&&S.autoReward!==t&&t>=START&&t<=END&&canWrite()){
+  if(S.ready&&V.me&&!S.modal&&!S.check&&S.autoReward!==t&&t>=START&&t<=END&&canWrite()&&!isSolo(V)){
     S.autoReward=t;
     if(!obj(V.days[V.me+'_'+t]).in){setTimeout(function(){if(!S.modal&&!S.check&&!S.missed)openModal('reward',null);},500);}
   }
@@ -10408,6 +10463,7 @@ function putPic(id,data){S.pics[id]=data;return S.net.write('pics/'+id,{data:dat
 /* ---------- 동작 ---------- */
 function goTab(nt){
   if(TABS.indexOf(nt)<0)return;
+  if(isSolo()&&SOLO_HIDE.indexOf(nt)>=0)nt='cal';
   if(nt===S.tab){if(main.scrollTo)main.scrollTo({top:0,behavior:'smooth'});else main.scrollTop=0;return;}
   main.style.setProperty('--dir',TABS.indexOf(nt)>TABS.indexOf(S.tab)?1:-1);
   S.tab=nt;S.vbDir=0;if(nt==='cal'&&S.calMode==='tt')S.ttScrollY='auto';
@@ -10646,6 +10702,11 @@ function act(name,el){
     case 'room-forget':{if(prev!=='rmf:'+id){S.confirm='rmf:'+id;break;}roomsSave(roomsList().filter(function(x){return x.room!==id;}));break;}
     case 'room-invite':if(S.roomInfo&&S.roomInfo.code&&S.remote)copyText(inviteMsg(),'초대 메시지를 복사했습니다. 카카오톡에 붙여넣으세요.',document.getElementById('invMsg'));break;
     case 'nr-subj':S.nrSubj=!S.nrSubj;break;
+    case 'nr-solo':S.nrSolo=el.getAttribute('data-v')==='1';break;
+    case 'nr-w27':S.nrW27=S.nrW27===false;break;
+    case 'room-solo':{var Vso=view(),on=el.getAttribute('data-v')==='1';if(!Vso.me||adminId(Vso)!==Vso.me||!need())break;if(on===isSolo(Vso))break;if(on&&Vso.roster.length>1&&prev!=='solo1'){S.confirm='solo1';break;}editCfg(function(c){if(on)c.solo=1;else delete c.solo;});flash(on?'개인용 방으로 바꿨습니다. 점수·순위·메시지 같은 기능이 숨겨집니다.':'팀용 방으로 바꿨습니다.');break;}
+    case 'w27-put':if(w27Put())flash('겨울방학 시간표(12/20~1/2)를 시간표에 넣었습니다.');break;
+    case 'w27-del':if(prev!=='w27del'){S.confirm='w27del';break;}w27Del();flash('넣었던 겨울방학 시간표를 뺐습니다.');break;
     case 'nr-make':makeRoom();break;
     case 'room-rename':{
       var Vrn=view(),rnm=String(S.draft.rmRename||'').trim().slice(0,16),rri=S.roomInfo||{};
