@@ -2696,6 +2696,14 @@ html.solo #view-report>.cols.rmore{margin-top:0}}
 .ttb.fx.ttbg:hover,.ttb.fx.ttbg:focus-visible{filter:opacity(.75)}
 .ttcol .ttb.td{z-index:1}
 .ttb.ttghost.ttbg{z-index:80;filter:none}
+.ttscroll{container-type:inline-size;scroll-snap-type:x mandatory;scroll-padding-left:46px}
+.ttg.ttw{grid-template-columns:46px repeat(var(--m),var(--cw));min-width:0;width:max-content}
+.ttg.ttw.n1{--cw:calc(100cqw - 46px)}
+.ttg.ttw.n3{--cw:max(92px,calc((100cqw - 46px) / 3))}
+.ttg.ttw.n7{--cw:max(90px,calc((100cqw - 46px) / 7))}
+.ttg.ttw .tth{scroll-snap-align:start}
+.ttg.ttw .tthc{left:0;z-index:9}
+.ttg.ttw .ttax{z-index:8}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -4106,6 +4114,39 @@ function ttLanes(items){
 }
 function ttSpan(){var s=S.ttSpan;if(s===1||s===3||s===7)return s;var w=window.innerWidth||1024;return w>=1000?7:w>=640?3:1;}
 function ttDays(){var n=ttSpan(),st=S.ttStart||today(),out=[];for(var i=0;i<n;i++)out.push(addDays(st,i));return out;}
+/* v120: 시간표도 날짜가 이어지게 옆으로 스크롤 (할 일 목록 v71과 같은 방식)
+   보이는 n일(S.ttStart부터) 앞뒤로 TTW_B일씩 더 그리고(S.ttWinFrom), 스크롤이 멈추면 보이는 첫날로 S.ttStart를 맞춘다.
+   끝 가까이 가면 창을 다시 잡고(S.ttWinFrom) 같은 날이 보이게 scrollLeft를 맞춘다(S.ttXSet -> ttXApply). */
+var TTW_B=7,TTX={t:0};
+function ttWin(days,n){
+  var st=days[0],m=n+2*TTW_B,f=S.ttWinFrom,ok=f&&S.ttWinN===n&&S.ttSeen===st&&diffDays(f,st)>=0&&diffDays(f,st)<=m-n;
+  if(!ok){if(!(f&&S.ttWinN===n&&S.ttSeen===st))S.ttAnK=(S.ttAnK||0)+1;S.ttWinFrom=f=addDays(st,-TTW_B);S.ttWinN=n;S.ttSeen=st;S.ttXSet=true;}
+  var d=[];for(var i=0;i<m;i++)d.push(addDays(f,i));
+  return {d:d,k:S.ttAnK||0};
+}
+function ttColW(sc){var c=sc&&sc.querySelector('.ttcol');return c?c.getBoundingClientRect().width:0;}
+function ttXApply(){
+  if(!S.ttXSet)return;var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
+  S.ttXSet=false;var cw=ttColW(sc);if(!cw)return;
+  sc.scrollLeft=Math.round(diffDays(g.getAttribute('data-from'),S.ttStart||today())*cw);sc.__lx=sc.scrollLeft;
+}
+function ttXSync(){
+  var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
+  if(S.drag||(typeof DR!=='undefined'&&DR)){TTX.t=setTimeout(ttXSync,300);return;}
+  var cw=ttColW(sc);if(!cw)return;
+  var n=ttSpan(),m=sc.querySelectorAll('.ttcol').length,fv=Math.max(0,Math.min(m-n,Math.round(sc.scrollLeft/cw))),from=g.getAttribute('data-from'),ns=addDays(from,fv);
+  if(Math.abs(sc.scrollLeft-fv*cw)>2){sc.scrollLeft=Math.round(fv*cw);sc.__lx=sc.scrollLeft;}
+  if(ns===S.ttStart)return;
+  S.ttStart=ns;S.ttSeen=ns;S.ttPick=null;S.vbDir=0;
+  if(fv<2||fv+n>m-2){S.ttWinFrom=addDays(ns,-TTW_B);S.ttXSet=true;}
+  S.ttScrollY=sc.scrollTop;render();
+}
+document.addEventListener('scroll',function(e){
+  var sc=e.target;if(!sc||sc.id!=='ttScroll')return;
+  if(sc.__lx===sc.scrollLeft)return;sc.__lx=sc.scrollLeft;
+  clearTimeout(TTX.t);TTX.t=setTimeout(ttXSync,170);
+},true);
+
 function ttEnter(){S.ttStart=S.date||today();S.ttPick=null;S.ttScrollY='auto';}
 function ttSelGoal(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return dayOf(V,V.me,sl.d).goals.filter(function(g){return g.id===sl.id;})[0]||null;}
 function ttSelFixed(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return fixedOn(V,sl.d,true).filter(function(b){return b.id===sl.id;})[0]||null;}
@@ -4118,7 +4159,8 @@ function viewTT(V){
   var h='<div class="view" id="view-cal"><header class="vhead"><div class="mnav"><button class="ib" data-act="tt-nav" data-d="-1" aria-label="이전">&lsaquo;</button><h1 class="wkt">'+esc(title)+'</h1><button class="ib" data-act="tt-nav" data-d="1" aria-label="다음">&rsaquo;</button>';
   if(!hasT)h+='<button class="btn small" data-act="tt-nav" data-d="0" style="margin-left:6px">오늘</button>';
   h+='</div><div class="vacts">'+calModeSeg()+(dd>0?'<button class="pill pillbtn" data-act="open" data-modal="exam">2차 시험<b>D-'+dd+'</b></button>':'')+'</div></header>';
-  var cols=days.map(function(d){
+  var win=ttWin(days,n);
+  var cols=win.d.map(function(d){
     var day=dayOf(V,V.me,d),mode=modeOf(d);
     return {d:d,day:day,mode:mode,ro:mode==='view',lk:mode!=='view'&&ttLocked(),fx:(function(f,sc){return sc.length?f.filter(function(b){return b.k!=='school';}):f;})(fixedOn(V,d),schItems(V,d)),sc:schItems(V,d),offN:fixedOn(V,d,true).filter(function(b){return b.off;}).length,
       pl:day.goals.filter(placed),un:day.goals.filter(function(g){return !placed(g)&&!g.done&&!g.mv;})};
@@ -4131,13 +4173,13 @@ function viewTT(V){
   if(hasT)auto=nm-60;
   else{var ends=[];cols.forEach(function(c){c.fx.forEach(function(b){if(b.k==='school')ends.push(b.e);});});auto=ends.length?Math.min.apply(null,ends)-30:9*60;}
   auto=Math.max(r0,Math.min(r1,auto));
-  var fillable=0;cols.forEach(function(c){if(!c.ro&&!c.lk&&c.d>=t)fillable+=c.un.length;});
-  h+='<div class="vbody'+(S.vbDir?' side':'')+'" id="vb-tt-'+days[0]+'-'+n+'" style="--vd:'+S.vbDir+'"><section class="card ttcard" id="c-tt" style="--k:0">';
+  var fillable=0;cols.forEach(function(c){if(!c.ro&&!c.lk&&c.d>=t&&days.indexOf(c.d)>=0)fillable+=c.un.length;});
+  h+='<div class="vbody'+(S.vbDir?' side':'')+'" id="vb-tt-'+win.k+'-'+n+'" style="--vd:'+S.vbDir+'"><section class="card ttcard" id="c-tt" style="--k:0">';
   h+='<div class="tttools"><div class="seg mini ttspan" style="--i:'+[1,3,7].indexOf(n)+';--n:3" role="group" aria-label="며칠씩 볼지">'+[[1,'1일'],[3,'3일'],[7,'7일']].map(function(x){return '<button data-act="tt-span" data-v="'+x[0]+'" aria-pressed="'+(n===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div><div class="acts"><button class="btn small ttlock" data-act="tt-lock" aria-pressed="'+(ttLocked()?'true':'false')+'" aria-label="시간표 잠금"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0'+(ttLocked()?'v2.5':'')+'"/></svg><span>'+(ttLocked()?'잠김':'잠금')+'</span></button>'+(fillable?'<button class="btn small soft" data-act="tt-fill">빈 시간에 채우기</button>':'')+'<button class="btn small" data-act="open" data-modal="school">학교 시간표</button><button class="btn small" data-act="open" data-modal="ttset">고정 시간표</button></div></div>';
   if(!T.b.length)h+='<div class="ttnote"><p>학교와 학원 시간을 먼저 넣어 두면 남는 시간에 할 일을 놓을 수 있습니다.</p><button class="btn small primary" data-act="open" data-modal="ttset">고정 시간표 넣기</button></div>';
   if(S.ttPick){var pg=dayOf(V,V.me,S.ttPick.d).goals.filter(function(g){return g.id===S.ttPick.id;})[0];
     if(pg)h+='<div class="ttpickbar" role="status" style="--sc:'+goalCol(V,pg)+'"><i></i><span><b>'+esc(cut(pg.text,28))+'</b> 놓을 시간을 누르세요</span><button class="btn small" data-act="tt-pick-x">취소</button></div>';else S.ttPick=null;}
-  h+='<div class="ttscroll" id="ttScroll" data-auto="'+Math.round(px(auto))+'"><div class="ttg n'+n+'" style="--n:'+n+';--hh:'+HH+'px">';
+  h+='<div class="ttscroll" id="ttScroll" data-auto="'+Math.round(px(auto))+'"><div class="ttg ttw n'+n+'" data-from="'+win.d[0]+'" style="--n:'+n+';--m:'+win.d.length+';--hh:'+HH+'px">';
   h+='<div class="tthc" aria-hidden="true"></div>';
   cols.forEach(function(c){
     var dt=pd(c.d),g=c.day.goals,dn=g.filter(isDone).length,off=dt.getDay()===0||(EVENTS[c.d]&&EVENTS[c.d].off);
@@ -5205,7 +5247,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1797917500';
+var APP_BUILD='1797982159';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10063,7 +10105,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 22일 14:31</p>';
+  b+='<p class="hint appver">앱 버전 12월 23일 08:29</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10241,6 +10283,7 @@ function after(V){
   try{paintMore();pruneOnce(V);eggTick(V);cgTick(V);meetTick(V);pushEnsure(V);}catch(e){}
   if(S.scrollTo&&(S.ready||!S.scrollTo.quiet)){var sa=S.scrollTo;S.scrollTo=null;setTimeout(function(){var se=document.getElementById(sa.id);if(!se||!se.scrollIntoView)return;if(sa.inline){var sc=se.closest('.wkscroll');if(sc&&sc.scrollWidth>sc.clientWidth+2)sc.scrollTo({left:se.offsetLeft-sc.firstElementChild.offsetLeft,behavior:sa.quiet||reduced?'auto':'smooth'});return;}se.scrollIntoView({block:sa.block||'start',behavior:reduced?'auto':'smooth'});},30);}
   if(S.ttScrollY!=null){var tsc=document.getElementById('ttScroll');if(tsc){var tv=S.ttScrollY;S.ttScrollY=null;tsc.scrollTop=tv==='auto'?(+tsc.getAttribute('data-auto')||0):tv;}}
+  try{ttXApply();}catch(e){}
   if(S.ready||S.setup||S.join)splashDone();
   try{a2hsTick();}catch(e){}
   if(S.focusAfter){var fe=document.getElementById(S.focusAfter);S.focusAfter=null;if(fe){fe.value=S.draft[fe.getAttribute('data-draft')]||'';fe.focus();try{fe.setSelectionRange(fe.value.length,fe.value.length);}catch(e){}}}
