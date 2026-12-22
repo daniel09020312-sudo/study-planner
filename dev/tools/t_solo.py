@@ -39,7 +39,10 @@ A.evaluate("()=>{var b=document.querySelector('#layer [data-act=modal-close]');i
 A.evaluate("()=>document.querySelector('#meBtn').click()"); A.wait_for_timeout(700)
 A.evaluate("()=>document.querySelector('[data-modal=newroom]').click()"); A.wait_for_timeout(500)
 A.evaluate("()=>document.querySelector('[data-act=nr-solo][data-v=\"1\"]').click()"); A.wait_for_timeout(300)
-check('w27 option shown', ev(A,"!!document.querySelector('[data-act=nr-w27][aria-pressed=true]')"))
+check('w27 hidden w/o admin', not ev(A,"!!document.querySelector('[data-act=nr-w27]')"))
+A.evaluate("()=>{localStorage.setItem('gbb_adm','x');document.querySelector('[data-act=nr-solo][data-v=\\'0\\']').click();}"); A.wait_for_timeout(300)
+A.evaluate("()=>document.querySelector('[data-act=nr-solo][data-v=\\'1\\']').click()"); A.wait_for_timeout(300)
+check('w27 option shown (admin)', ev(A,"!!document.querySelector('[data-act=nr-w27][aria-pressed=true]')"))
 A.fill('#nrName','내 공부'); A.fill('#nrPeople','성이름')
 A.evaluate("()=>document.querySelector('[data-act=nr-make]').click()"); A.wait_for_timeout(4500)
 closepin(A)
@@ -48,6 +51,8 @@ check('new room', len(rooms)==1, rooms)
 NR=rooms[0] if rooms else ''
 cfg=get_at('/rooms/'+NR+'/d/meta/config') or {}
 check('solo cfg', cfg.get('solo')==1, cfg.get('solo'))
+rm=get_at('/rooms/'+NR+'/d/meta/room') or {}
+check('no join code', not rm.get('code') and not [k for k in (STORE.get('rooms') or {}) if k.startswith('joincode') and (STORE['rooms'][k] or {}).get('r')==NR], rm)
 check('one person', [m['name'] for m in cfg.get('roster',[])]==['성이름'], cfg.get('roster'))
 A.wait_for_timeout(2500)
 pr=get_at('/rooms/'+NR+'/d/progress/m1') or {}
@@ -63,12 +68,16 @@ vis=ev(A,"[...document.querySelectorAll('#navs [data-tab]')].filter(b=>getComput
 check('tabs hidden', 'rank' not in vis and 'chat' not in vis and 'board' not in vis and 'cal' in vis, vis)
 check('shop hidden', ev(A,"getComputedStyle(document.getElementById('shopBtn')).display")=='none')
 A.evaluate("()=>document.querySelector('[data-act=tab][data-tab=room]').click()"); A.wait_for_timeout(700)
-check('no social cards', ev(A,"!['c-songs','c-tg','c-cg','c-people'].some(i=>{var e=document.getElementById(i);return e&&getComputedStyle(e).display!=='none';})"))
+check('no social cards', ev(A,"!['c-tg','c-cg','c-people'].some(i=>{var e=document.getElementById(i);return e&&getComputedStyle(e).display!=='none';})"))
 check('timer shown', ev(A,"!!document.getElementById('c-timer')"))
 A.evaluate("()=>document.querySelector('[data-act=tab][data-tab=cal]').click()"); A.wait_for_timeout(500)
 A.evaluate("()=>document.querySelector('[data-act=cal-mode][data-id=tt]').click()"); A.wait_for_timeout(900)
 A.screenshot(path='/tmp/claude-0/-home-user/e7c3557b-cbdd-5867-afb0-e8d2fce386ea/scratchpad/solo_tt.png')
-check('tt shows magna', ev(A,"document.body.textContent.includes('매그나 자습')"))
+check('magna is self kind', ev(A,"[...document.querySelectorAll('.ttb.fx.k-self')].some(b=>b.textContent.indexOf('매그나')>=0&&b.querySelector('.sjb'))"))
+_t=ev(A,"document.getElementById('main').innerText");_i=_t.find('매그나 자습');check('no score text', not ev(A,"[...document.querySelectorAll('#main *')].some(e=>e.offsetParent&&e.children.length==0&&/명 중|모두에게 공부 중/.test(e.textContent))"))
+check('no old title', _i<0, _t[max(0,_i-60):_i+40])
+xs=[b for v in x.values() for b in (v if isinstance(v,list) else v.values())]
+check('data self', any(b.get('k')=='self' and b.get('t')=='매그나' for b in xs))
 # 설정에서 팀용으로
 A.evaluate("()=>document.querySelector('#meBtn').click()"); A.wait_for_timeout(600)
 A.evaluate("()=>document.querySelector('[data-act=room-solo][data-v=\"0\"]').click()"); A.wait_for_timeout(1500)

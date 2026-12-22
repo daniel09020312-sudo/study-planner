@@ -30,16 +30,17 @@ STORE['rooms'] = {
     'progress': {'m1': {'units': {'s1': [{'id': 'u1', 'n': '1단원'}, {'id': 'u2', 'n': '2단원'}]},
                         'checks': {'s1__i1': True, 's1__u1__i2': True, 's2__i1': True, 's9__i1': True, 's8__i1': True},
                         'scol': {'s1': '#E5484D'}, 'abbr': {'s1': '미적', 's2': '영'}, 'skip': {'s8': True}, 'goalMins': 300,
-                        'title': 'b_star', 'reset': {'date': T, 'off': 3}, 'liked': {'n1': True},
+                        'title': 'b_star', 'reset': {'date': T, 'off': 3}, 'liked': {'n1': True}, 'gap': {T1+'|g3': 2, 'ib|i1': 1}, 'gapn': {'p2': '이번 주'},
                         'tt': {'b': [{'id': 'b1', 'k': 'academy', 't': '수학 학원', 'sid': 's1', 'sids': 's1,s2', 'd': '0101010', 's': 1080, 'e': 1260}],
                                'ov': {T1: {'b1': {'s': 1100, 'e': 1260}}, TP: {'b1': {'off': True}}},
                                'win': {'s': 540, 'e': 1380},
                                'sch': {'p': PER, 'w': {'1': {'p0': {'s': 's1', 'tc': '김', 'r': '101호'}, 'p1': {'t': '자습'}, 'p2': {'s': 's8'}}}}}}},
+    'inbox': {'m1': {'items': {'i1': {'t': '모음 할 일', 'sid': 's1', 'at': 1}, 'i2': {'t': '과목 없는 모음', 'at': 2}}}},
     'days': {'m1_' + TP: {'goals': [{'id': 'g0', 'text': '어제 할 일', 'sid': 's1', 'done': True}], 'mins': {'s1': 90}},
              'm1_' + T: {'goals': [{'id': 'g1', 'text': '오늘 할 일', 'sid': 's1', 'done': True}], 'mins': {'s1': 60}, 'certAt': T + 'T12:00:00.000Z'},
              'm1_' + T1: {'goals': [{'id': 'g2', 'text': '문제집 풀이 10쪽 (쎈)', 'sid': 's1', 'done': False, 'pid': 'p1', 'part': 1, 'amt': 10},
                                     {'id': 'g3', 'text': '후마 책 읽기', 'sid': 's9', 'done': False, 'ts': 1200, 'te': 1260},
-                                    {'id': 'g4', 'text': '겹치는 일', 'sid': 's2', 'done': False}]},
+                                    {'id': 'g4', 'text': '겹치는 일', 'sid': 's2', 'done': False}], 'ord': 1},
              'm2_' + T1: {'goals': [{'id': 'gf', 'text': '친구 할 일', 'sid': 's2', 'done': False}]}}}},
   RD: {'d': {
     'meta': {'config': {'certHour': 26, 'roster': [{'id': 'm1', 'name': '지호'}, {'id': 'm2', 'name': '민준'}]}, 'room': {'name': '2학기 방', 'code': '333444'}},
@@ -72,6 +73,10 @@ print('undo          : events', D('events'), '| plans', D('plans'), '| subjects'
 # 다시 가져오기
 click(P, '#meBtn', 700); click(P, '.rmact.cr', 600); click(P, '#dlg-carry [data-act="cr-pick"][data-id="%s"]' % RS, 1500); click(P, '[data-act="cr-go"]', 1800)
 ev_ = D('events') or {}; pl_ = D('plans') or {}; sb_ = D('subjects') or {}
+_ib=((D('inbox') or {}).get('m2') or {}).get('items') or {}
+print('inbox carried :', sorted(x.get('t') for x in _ib.values()))
+_pg=(D('progress') or {}).get('m2') or {}
+print('gap carried   :', sorted(_pg.get('gap',{}).values()), _pg.get('gapn'), '| ord', ((D('days') or {}).get('m2_'+T1) or {}).get('ord'))
 hum = [k for k, v in sb_.items() if v.get('name') == '후마니타스']
 print('subjects      :', [(k, v['name'], [i['label'] for i in v['items']]) for k, v in sb_.items()], '| 생명과학 실험 안 만듦', not any(v.get('name') == '생명과학 실험' for v in sb_.values()))
 H = hum[0] if hum else None

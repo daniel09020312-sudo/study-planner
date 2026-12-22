@@ -2678,9 +2678,18 @@ html.wbon,html.wbon body{overflow:hidden}
 .thumbs .thx{position:absolute;top:-4px;right:-4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:24px;padding:0;cursor:pointer}
 .thumbs .hint{flex:1}
 html.solo #navs [data-tab="rank"],html.solo #navs [data-tab="play"],html.solo #navs [data-tab="board"],html.solo #navs [data-tab="chat"],html.solo #moreMenu [data-tab="rank"],html.solo #moreMenu [data-tab="play"],html.solo #moreMenu [data-tab="board"],html.solo #shopBtn{display:none!important}
-html.solo #c-songs,html.solo #c-tg,html.solo #c-cg,html.solo #c-people,html.solo #c-quiet,html.solo #c-flags,html.solo #c-rules,html.solo #c-badges,html.solo .cert,html.solo .attp{display:none!important}
+html.solo #c-tg,html.solo #c-cg,html.solo #c-people,html.solo #c-quiet,html.solo #c-flags,html.solo #c-rules,html.solo #c-badges,html.solo .cert:not(.cnow),html.solo .attp,html.solo .solox,html.solo [id^=c-rcmp-],html.solo [id^=c-rpts-],html.solo .pdh .tag,html.solo .pdh [data-act=cert],html.solo #c-past>.hint{display:none!important}
+html.solo .rmore>.stack{display:contents}
 .solosec .seg{margin-top:4px}
 .solosec .hint b{color:var(--ink)}
+.ttb.fx.k-self{background:color-mix(in srgb,#E8B500 18%,var(--surface));border-left:3px solid color-mix(in srgb,#E0A800 70%,var(--surface));padding-left:7px}
+.ttb.fx.k-self .sjb{margin-left:4px}
+.ttrow.k-self i,.ttsum.fx.k-self i{background:#E0B21E}
+.ttsum.fx.k-self{background:color-mix(in srgb,#E8B500 14%,var(--surface))}
+@media (min-width:900px){html.solo #view-report>.cols{display:block;column-count:2;column-gap:16px}
+html.solo #view-report>.cols>.stack,html.solo #view-report>.cols>.rmore,html.solo #view-report>.cols>.rmore>.stack{display:contents}
+html.solo #view-report>.cols .card{break-inside:avoid;display:block;margin:0 0 16px;width:100%}
+html.solo #view-report>.cols.rmore{margin-top:0}}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -3885,8 +3894,8 @@ function todayCard(V,k){
   var t=today(),r=V.sc[V.me]&&V.sc[V.me][t];if(!r)return '';
   var mon=mondayOf(t),st=standings(V,mon,addDays(mon,6)),pos=0;
   st.forEach(function(x,i){if(x.p.id===V.me)pos=i+1;});
-  var L=liveOf(V,V.me),h='<section class="card" id="c-now" style="--k:'+k+'"><div class="ct"><h2>오늘 점수</h2><button class="btn small" data-act="open" data-modal="score">자세히</button></div>';
-  h+='<div class="daysum"><b><span id="myScore" data-v="'+r.total+'">'+r.total+'</span>점</b><span class="hint">이번 주 '+st.length+'명 중 '+pos+'위</span></div>'+studyGoalBar(V,sumMins(dayOf(V,V.me,t).mins)+sumMins(dayOf(V,V.me,t).manual))+'<div class="cert">';
+  var L=liveOf(V,V.me),h='<section class="card" id="c-now" style="--k:'+k+'"><div class="ct"><h2>'+(isSolo(V)?'오늘 공부':'오늘 점수')+'</h2>'+(isSolo(V)?'':'<button class="btn small" data-act="open" data-modal="score">자세히</button>')+'</div>';
+  h+='<div class="daysum solox"><b><span id="myScore" data-v="'+r.total+'">'+r.total+'</span>점</b><span class="hint">이번 주 '+st.length+'명 중 '+pos+'위</span></div>'+studyGoalBar(V,sumMins(dayOf(V,V.me,t).mins)+sumMins(dayOf(V,V.me,t).manual))+'<div class="cert cnow">';
   if(L){var lo=lv(L,Date.now());h+='<div class="what"><b>'+(lo.rest?'쉬는 중':esc(subLabel(V,L.sid))+' 공부 중')+'</b><span class="hint"><span data-lv="'+esc(V.me)+'">'+lvText(lo)+'</span>'+(lo.mode==='sw'?'':' 남음')+'</span></div><button class="btn small" data-act="timer-stop">끝내기</button>';}
   else h+='<div class="what"><b>오늘 공부 '+fmtMins(r.mins)+'</b><span class="hint">타이머는 공부방에서 켭니다.</span></div><button class="btn small soft" data-act="tab" data-tab="room">공부방 열기</button>';
   return h+'</div></section>';
@@ -4042,7 +4051,7 @@ function snap10(m){return Math.round(m/10)*10;}
 function nowMin(){var x=new Date(),m=x.getHours()*60+x.getMinutes();return m<DAY_H*60?m+1440:m;}
 
 /* ---------- 시간표 자료 ---------- */
-var TTK={school:'학교',academy:'학원',etc:'기타'};
+var TTK={school:'학교',academy:'학원',self:'자습',etc:'기타'};
 function ttData(V){var t=obj(obj(V.progress[V.me]).tt);return {b:arr(t.b).filter(function(b){return b&&b.id;}),ov:obj(t.ov),x:obj(t.x),win:obj(t.win)};}
 function ttWin(V){var w=ttData(V).win;return {s:+w.s>0?+w.s:9*60,e:+w.e>0?+w.e:24*60};}
 function editTT(fn){
@@ -4138,7 +4147,7 @@ function viewTT(V){
       }else if(it.k==='f'){
         var b=it.b,lab=b.t||TTK[b.k],per=b.k==='school'?schPeriods(V,c.d,b):[],ps='';
         per.forEach(function(x){ps+='<i class="tper" style="top:'+(px(x.s)-px(b.s))+'px;height:'+Math.max(10,px(x.e)-px(x.s))+'px;--pc:'+SGRAY+'" aria-hidden="true"><b>'+(x.i+1)+'</b>'+esc(x.c.name)+'</i>';});
-        h+='<div class="ttb fx k-'+b.k+cls+(b.moved?' moved':'')+''+(per.length?' hasp':'')+'" id="tb-'+esc(b.id)+'-'+c.d+'" role="button" tabindex="0" data-act="tt-open" data-k="f" data-id="'+esc(b.id)+'"'+dr+dat+' style="'+pos+''+'" aria-label="'+esc(lab+', '+tm)+'">'+ps+'<span class="tbt">'+esc(lab)+'</span><small>'+tm+'</small>'+(fxSubs(V,b).length?'<small class="tbs">'+esc(fxSubs(V,b).map(function(s){return n===1?V.subName[s]:subAbbr(V,s);}).join(' · '))+'</small>':'')+(c.ro||c.lk?'':'<i class="tbr" aria-hidden="true"></i>')+'</div>';
+        h+='<div class="ttb fx k-'+b.k+cls+(b.moved?' moved':'')+''+(per.length?' hasp':'')+'" id="tb-'+esc(b.id)+'-'+c.d+'" role="button" tabindex="0" data-act="tt-open" data-k="f" data-id="'+esc(b.id)+'"'+dr+dat+' style="'+pos+''+'" aria-label="'+esc(lab+', '+tm)+'">'+ps+'<span class="tbt">'+esc(lab)+(b.k==='self'&&lab!=='자습'?'<em class="sjb">자습</em>':'')+'</span><small>'+tm+'</small>'+(fxSubs(V,b).length?'<small class="tbs">'+esc(fxSubs(V,b).map(function(s){return n===1?V.subName[s]:subAbbr(V,s);}).join(' · '))+'</small>':'')+(c.ro||c.lk?'':'<i class="tbr" aria-hidden="true"></i>')+'</div>';
       }else{
         var g=it.g,sub=g.sid&&V.subName[g.sid];
         h+='<div class="ttb td'+cls+(g.done?' done':'')+'" id="tb-'+esc(g.id)+'" role="button" tabindex="0" data-act="tt-open" data-k="g" data-id="'+esc(g.id)+'"'+dr+dat+' style="'+pos+';--sc:'+goalCol(V,g)+'" aria-label="'+esc(g.text+', '+tm)+'">'+(c.mode!=='plan'?'<button class="ttbchk'+(g.done?' on':'')+'" data-act="goal-toggle" data-date="'+c.d+'" data-id="'+esc(g.id)+'" aria-pressed="'+(g.done?'true':'false')+'" aria-label="'+esc(g.text)+' 완료 표시"><span></span></button>':'')+'<span class="tbt">'+esc(g.text)+'</span><small>'+tm+(sub?' · '+esc(sub):'')+'</small>'+(c.ro||c.lk?'':'<i class="tbr" aria-hidden="true"></i>')+'</div>';
@@ -4251,7 +4260,7 @@ function modalTTSlot(V){
   else b+='<p class="hint">시간표에 아직 안 넣은 할 일이 없습니다.</p>';
   b+='<div class="row" style="margin-top:10px"><button class="btn small" data-act="open" data-modal="compose" data-date="'+d+'" data-at="'+sl.m+'">새 할 일 적어서 넣기</button></div></div>';
   b+='<div class="fld"><h3>이 날만 일정 넣기<small>보강, 모임처럼 하루짜리</small></h3><input type="text" data-draft="ttXT" data-enter="tt-xadd" maxlength="20" placeholder="예: 학원 보강" aria-label="일정 이름">';
-  b+='<div class="chips" style="margin-top:10px">'+[['academy','학원'],['etc','기타']].map(function(x){return '<button class="chip" data-act="tt-xk" data-v="'+x[0]+'" aria-pressed="'+(xk===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div>';
+  b+='<div class="chips" style="margin-top:10px">'+[['academy','학원'],['self','자습'],['etc','기타']].map(function(x){return '<button class="chip" data-act="tt-xk" data-v="'+x[0]+'" aria-pressed="'+(xk===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div>';
   b+='<div class="chips" style="margin-top:8px">'+TT_DURS.map(function(x){return '<button class="chip" data-act="tt-xdur" data-m="'+x[0]+'" aria-pressed="'+(xd===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div><div class="row" style="margin-top:10px"><button class="btn" data-act="tt-xadd">일정 넣기</button></div></div>';
   return dlg('',{id:'ttslot',t:esc(shortDate(d)+' '+DOW[pd(d).getDay()]+'요일 '+fmtHM(sl.m))},b);
 }
@@ -4261,7 +4270,7 @@ function modalTTSet(V){
   if(tab==='fixed'){
     var E=S.ttEd;
     if(E){
-      b+='<div class="fld"><h3>종류</h3><div class="chips">'+['school','academy','etc'].map(function(k){return '<button class="chip" data-act="tt-ed-set" data-k="k" data-v="'+k+'" aria-pressed="'+(E.k===k?'true':'false')+'">'+TTK[k]+'</button>';}).join('')+'</div></div>';
+      b+='<div class="fld"><h3>종류</h3><div class="chips">'+['school','academy','self','etc'].map(function(k){return '<button class="chip" data-act="tt-ed-set" data-k="k" data-v="'+k+'" aria-pressed="'+(E.k===k?'true':'false')+'">'+TTK[k]+'</button>';}).join('')+'</div></div>';
       b+='<div class="fld"><h3>이름</h3><input type="text" id="ttEdT" data-draft="ttEdT" maxlength="20" placeholder="'+(E.k==='academy'?'예: 수학 학원':E.k==='school'?'예: 학교':'예: 독서실')+'" aria-label="일정 이름"></div>';
       b+='<div class="fld"><h3>요일</h3><div class="dows">'+[1,2,3,4,5,6,0].map(function(i){return '<button class="dw'+(i===0?' sun':'')+'" data-act="tt-ed-dow" data-v="'+i+'" aria-pressed="'+(E.d.charAt(i)==='1'?'true':'false')+'">'+DOW[i]+'</button>';}).join('')+'</div></div>';
       b+='<div class="fld"><h3>시간</h3>'+ttTimeRow('tt-ed-time',E.s,E.e)+'</div>';
@@ -5042,7 +5051,7 @@ function unitRow(V,s,u,ck,edit,i,len){
   return h+'</div>';
 }
 function viewProgMine(V){
-  var p=obj(V.progress[V.me]),ck=obj(p.checks),skip=skipOf(V,V.me),mine=V.subs.filter(function(s){return !skip[s.id];}),off=V.subs.filter(function(s){return skip[s.id];}),h='';
+  var p=obj(V.progress[V.me]),ck=obj(p.checks),skip=skipOf(V,V.me),mine=V.subs.filter(function(s){return !skip[s.id];}),off=V.subs.filter(function(s){return skip[s.id]&&!(isSolo(V)&&s.by&&s.by!==V.me);}),h='';
   if(!V.subs.length)return '<section class="card" style="--k:0"><p class="empty">아직 과목이 없습니다.</p>'+(canWrite()?'<div class="row" style="margin-top:10px"><button class="btn primary" data-act="seed">기본 과목 8개 넣기</button><button class="btn" data-act="prog-edit">직접 추가하기</button></div>':'')+'</section>';
   var tot=0,dn=0;mine.forEach(function(s){if(isLib(V,s.id))return;var u=unitStat(V,V.me,s);tot+=u.t;dn+=u.d;});
   h+=examCard(V);
@@ -5057,7 +5066,7 @@ function viewProgMine(V){
     h+='<div class="uadd"><input type="text" data-draft="unit:'+esc(s.id)+'" data-enter="unit-add" data-id="'+esc(s.id)+'" maxlength="80" placeholder="예: 1. 지수와 로그, 2. 삼각함수" aria-label="'+esc(s.name)+' 단원 추가"><button class="btn small" data-act="unit-add" data-id="'+esc(s.id)+'">단원 추가</button></div>';
     h+='<div class="row ufoot">'+(us.length?'<button class="btn small" data-act="unit-edit" data-id="'+esc(s.id)+'" aria-pressed="'+(edit?'true':'false')+'">'+(edit?'고치기 끝':'단원 순서, 삭제')+'</button>':'')+'<button class="btn small" data-act="skip" data-id="'+esc(s.id)+'">안 듣는 과목이면 빼기</button></div></section>';
   });
-  if(off.length)h+='<section class="card" id="c-uoff" style="--k:6"><div class="ct"><h2>뺀 과목, 다른 사람 과목<small>눌러서 내 과목에 넣기</small></h2></div><div class="chips">'+off.map(function(s){return '<button class="chip" data-act="skip" data-id="'+esc(s.id)+'">'+esc(s.name)+' 다시 넣기</button>';}).join('')+'</div></section>';
+  if(off.length)h+='<section class="card" id="c-uoff" style="--k:6"><div class="ct"><h2>'+(isSolo(V)?'뺀 과목':'뺀 과목, 다른 사람 과목')+'<small>눌러서 내 과목에 넣기</small></h2></div><div class="chips">'+off.map(function(s){return '<button class="chip" data-act="skip" data-id="'+esc(s.id)+'">'+esc(s.name)+' 다시 넣기</button>';}).join('')+'</div></section>';
   return h;
 }
 /* 모두 보기: 과목마다 한 줄. 반 평균 막대 위에 내 위치, 사람 분포. 누르면 사람별 막대와 단원 */
@@ -5180,7 +5189,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1797897413';
+var APP_BUILD='1797898624';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -5765,7 +5774,7 @@ function reportMore(V,from,Wk,Pv){
   for(var dd=addDays(from,6)>t?t:addDays(from,6);streak<70;dd=addDays(dd,-1)){if(!dayOf(V,V.me,dd).in)break;streak++;}
   var h='<div class="cols rmore"><div class="stack">';
   h+='<section class="card" id="c-rsum-'+S.repWeek+'" style="--k:3"><div class="ct"><h2>한 주 요약</h2></div><div class="rsum">';
-  [['하루 평균',fmtMins(Math.round(me.mins/past))],['공부한 날',studied+'일 / '+past+'일'],['가장 많이 한 날',best>0?DOW[pd(days[bi]).getDay()]+'요일 '+fmtMins(best):'-'],['하루 목표 채운 날',gm?goalDays+'일':'목표 없음'],['연속 출석',streak+'일'],['인증한 날',me.cert+'일']].forEach(function(x){h+='<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>';});
+  [['하루 평균',fmtMins(Math.round(me.mins/past))],['공부한 날',studied+'일 / '+past+'일'],['가장 많이 한 날',best>0?DOW[pd(days[bi]).getDay()]+'요일 '+fmtMins(best):'-'],['하루 목표 채운 날',gm?goalDays+'일':'목표 없음'],].concat(isSolo(V)?[['할 일 달성',me.n?Math.round(me.done/me.n*100)+'%':'-'],['지난주보다',(me.mins-pm.mins>=0?'+':'-')+fmtMins(Math.abs(me.mins-pm.mins))]]:[['연속 출석',streak+'일'],['인증한 날',me.cert+'일']]).forEach(function(x){h+='<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>';});
   h+='</div></section>';
   var cat={att:0,goal:0,time:0,cert:0,quiz:0,bonus:0,off:0};
   days.forEach(function(d){var r=V.sc[V.me]&&V.sc[V.me][d];if(!r)return;cat.att+=r.att;cat.goal+=r.goal+r.clear;cat.time+=r.time;cat.cert+=r.cert;cat.quiz+=r.quiz;cat.bonus+=r.bonus;cat.off+=r.off||0;});
@@ -5864,7 +5873,7 @@ function gateSearch(V){
 }
 
 /* 방장 공지: meta/config.notice = {t, at, by}. 이 기기에서 닫으면 새 공지가 올라올 때까지 숨김 */
-function noticeOf(V){var n=obj(V.cfg.notice);return n.t?{t:String(n.t).slice(0,300),at:+n.at||0,by:n.by||''}:null;}
+function noticeOf(V){if(isSolo(V))return null;var n=obj(V.cfg.notice);return n.t?{t:String(n.t).slice(0,300),at:+n.at||0,by:n.by||''}:null;}
 function noticeHtml(V){
   if(!V||!V.me)return '';
   var n=noticeOf(V);if(!n||lsGet('gbb_notice')===String(n.at))return '';
@@ -5874,7 +5883,7 @@ function noticeHtml(V){
 function noticeSec(V){
   if(!V.me||adminId(V)!==V.me)return '';
   var cur=noticeOf(V);
-  return '<div class="sec"><h3>공지<small>방장만 올릴 수 있습니다</small></h3><textarea data-draft="noticeText" rows="3" maxlength="200" placeholder="예: 11월 3일 시험 범위가 바뀌었습니다" aria-label="공지 내용"></textarea><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="notice-save">올리기</button>'+(cur?'<button class="btn small" data-act="notice-off">내리기</button>':'')+'</div>'+(cur?'<p class="hint">지금 공지: '+esc(cur.t)+'</p>':'<p class="hint">올리면 모두의 화면 위에 한 줄로 나옵니다. 각자 닫을 수 있습니다.</p>')+'</div>';
+  return '<div class="sec solox"><h3>공지<small>방장만 올릴 수 있습니다</small></h3><textarea data-draft="noticeText" rows="3" maxlength="200" placeholder="예: 11월 3일 시험 범위가 바뀌었습니다" aria-label="공지 내용"></textarea><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="notice-save">올리기</button>'+(cur?'<button class="btn small" data-act="notice-off">내리기</button>':'')+'</div>'+(cur?'<p class="hint">지금 공지: '+esc(cur.t)+'</p>':'<p class="hint">올리면 모두의 화면 위에 한 줄로 나옵니다. 각자 닫을 수 있습니다.</p>')+'</div>';
 }
 
 /* 메시지 목록: 최근에 대화한 사람이 위(왼쪽)로 */
@@ -5977,7 +5986,7 @@ function periodSec(V){
   if(!V.me||adminId(V)!==V.me)return '';
   var p=periodOf(V.cfg),custom=!!obj(V.cfg.period).s;
   if(!S.draft.periodS)S.draft.periodS=p[0];if(!S.draft.periodE)S.draft.periodE=p[1];if(!S.draft.periodA)S.draft.periodA=p[2];
-  return '<div class="sec"><h3>점수 집계 기간<small>방장만 바꿀 수 있습니다</small></h3><div class="row"><label for="perS">시작일</label><input type="date" id="perS" data-draft="periodS" value="'+(S.draft.periodS||p[0])+'" min="2026-01-01" max="2028-12-31"><label for="perE">종료일</label><input type="date" id="perE" data-draft="periodE" value="'+(S.draft.periodE||p[1])+'" min="2026-01-01" max="2028-12-31"></div><div class="row" style="margin-top:8px"><label for="perA">집계 시작일</label><input type="date" id="perA" data-draft="periodA" value="'+(S.draft.periodA||p[2])+'" min="2026-01-01" max="2028-12-31"></div><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="period-save">저장</button>'+(custom?'<button class="btn small" data-act="period-reset">처음 값으로</button>':'')+'</div><p class="hint">지금 '+esc(shortDate(p[0])+' ~ '+shortDate(p[1]))+'. 배지·최종 결과는 '+esc(shortDate(p[2]))+'부터 집계합니다. 월요일로 맞추면 깔끔합니다.</p></div>';
+  return '<div class="sec solox"><h3>점수 집계 기간<small>방장만 바꿀 수 있습니다</small></h3><div class="row"><label for="perS">시작일</label><input type="date" id="perS" data-draft="periodS" value="'+(S.draft.periodS||p[0])+'" min="2026-01-01" max="2028-12-31"><label for="perE">종료일</label><input type="date" id="perE" data-draft="periodE" value="'+(S.draft.periodE||p[1])+'" min="2026-01-01" max="2028-12-31"></div><div class="row" style="margin-top:8px"><label for="perA">집계 시작일</label><input type="date" id="perA" data-draft="periodA" value="'+(S.draft.periodA||p[2])+'" min="2026-01-01" max="2028-12-31"></div><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="period-save">저장</button>'+(custom?'<button class="btn small" data-act="period-reset">처음 값으로</button>':'')+'</div><p class="hint">지금 '+esc(shortDate(p[0])+' ~ '+shortDate(p[1]))+'. 배지·최종 결과는 '+esc(shortDate(p[2]))+'부터 집계합니다. 월요일로 맞추면 깔끔합니다.</p></div>';
 }
 
 
@@ -6030,7 +6039,7 @@ function sysNotify(title,body,tag){
 }
 function pokeSec(){
   var sup=typeof Notification!=='undefined',on=pnOn(),den=sup&&Notification.permission==='denied';
-  return '<div class="sec"><h3>찌르기 알림<small>이 기기</small></h3><div class="row"><button class="btn small'+(on?'':' primary')+'" data-act="pn-toggle" aria-pressed="'+(on?'true':'false')+'">'+(on?'알림 끄기':'알림 켜기')+'</button>'+(on?'<button class="btn small soft" data-act="poke-me">나 찌르기(시험)</button>':'')+'</div><p class="hint">'+(!sup?'이 브라우저는 알림을 지원하지 않습니다. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 됩니다.':den?'브라우저 설정에서 이 사이트의 알림을 허용해 주세요.':'앱을 닫아도 찌르기를 휴대폰 알림으로 받습니다. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 됩니다.')+'</p></div>';
+  return '<div class="sec solox"><h3>찌르기 알림<small>이 기기</small></h3><div class="row"><button class="btn small'+(on?'':' primary')+'" data-act="pn-toggle" aria-pressed="'+(on?'true':'false')+'">'+(on?'알림 끄기':'알림 켜기')+'</button>'+(on?'<button class="btn small soft" data-act="poke-me">나 찌르기(시험)</button>':'')+'</div><p class="hint">'+(!sup?'이 브라우저는 알림을 지원하지 않습니다. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 됩니다.':den?'브라우저 설정에서 이 사이트의 알림을 허용해 주세요.':'앱을 닫아도 찌르기를 휴대폰 알림으로 받습니다. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 됩니다.')+'</p></div>';
 }
 pnApply();
 
@@ -8337,17 +8346,17 @@ function isSolo(V){V=V||V0;return !!(V&&V.cfg&&V.cfg.solo);}
   eggTick=guard(eggTick);finRevTick=guard(finRevTick);cgTick=guard(cgTick);meetTick=guard(meetTick);lotTick=guard(lotTick);afterPlay=guard(afterPlay);
   var pop0=pop;pop=function(d){if(isSolo())return;return pop0.apply(this,arguments);};
 })();
-/* 겨울방학 시간표(2026-12-20 ~ 2027-01-02). 매그나는 가서 자습. 시간표 '이 날만 일정'(progress.<나>.tt.x)에 넣음, id가 w27로 시작 */
+/* 겨울방학 시간표(2026-12-20 ~ 2027-01-02). 매그나는 가서 자습하는 곳이라 이름은 '매그나', 종류는 자습(self). 시간표 '이 날만 일정'(progress.<나>.tt.x)에 넣음, id가 w27로 시작 */
 var WINTER27=(function(){
   var E={};function e(d,a,b,k,t){(E[d]=E[d]||[]).push([a,b,k,t]);}
-  function A(d,ml){e(d,'08:30','12:00','etc','매그나 자습');e(d,'12:00','13:10','etc',ml||'점심');e(d,'13:10','18:00','etc','매그나 자습');e(d,'18:00','19:00','etc','저녁');e(d,'19:00','22:00','academy','수학');}
-  function B(d,ml,ev){e(d,'08:30','12:00','etc','매그나 자습');e(d,'12:00','13:10','etc',ml||'점심');e(d,'13:10','17:20','etc','매그나 자습');e(d,'17:20','18:30','etc','저녁');e(d,'18:30','22:00','etc',ev||'매그나 자습');}
-  function C(d){e(d,'09:00','12:00','academy','수학');e(d,'12:00','13:10','etc','점심');e(d,'13:10','17:20','etc','매그나 자습');e(d,'17:20','18:30','etc','저녁');e(d,'18:30','22:00','etc','매그나 자습');}
+  function A(d,ml){e(d,'08:30','12:00','self','매그나');e(d,'12:00','13:10','etc',ml||'점심');e(d,'13:10','18:00','self','매그나');e(d,'18:00','19:00','etc','저녁');e(d,'19:00','22:00','academy','수학');}
+  function B(d,ml,ev){e(d,'08:30','12:00','self','매그나');e(d,'12:00','13:10','etc',ml||'점심');e(d,'13:10','17:20','self','매그나');e(d,'17:20','18:30','etc','저녁');e(d,'18:30','22:00','self',ev||'매그나');}
+  function C(d){e(d,'09:00','12:00','academy','수학');e(d,'12:00','13:10','etc','점심');e(d,'13:10','17:20','self','매그나');e(d,'17:20','18:30','etc','저녁');e(d,'18:30','22:00','self','매그나');}
   e('2026-12-20','18:00','21:00','academy','오르다 국어');
   A('2026-12-21');B('2026-12-22','점심(급식)');A('2026-12-23');B('2026-12-24','점심(급식)');B('2026-12-25');C('2026-12-26');
   e('2026-12-27','09:00','12:30','academy','시대인재 국어');e('2026-12-27','13:30','17:00','academy','시대인재 통과');e('2026-12-27','18:20','22:00','academy','시대인재 통사');
-  B('2026-12-29','점심(급식)','매그나 자습·수능영어 인강');A('2026-12-30');
-  e('2027-01-01','08:30','12:00','etc','매그나 자습');e('2027-01-01','12:00','13:10','etc','점심');e('2027-01-01','13:10','14:00','etc','매그나 자습');e('2027-01-01','14:00','16:00','academy','엘리트 화학');e('2027-01-01','16:00','17:20','etc','매그나 자습');e('2027-01-01','17:20','18:30','etc','저녁');e('2027-01-01','18:30','22:00','etc','매그나 자습');
+  B('2026-12-29','점심(급식)','매그나 (시대인재 수능영어 인강)');A('2026-12-30');
+  e('2027-01-01','08:30','12:00','self','매그나');e('2027-01-01','12:00','13:10','etc','점심');e('2027-01-01','13:10','14:00','self','매그나');e('2027-01-01','14:00','16:00','academy','엘리트 화학');e('2027-01-01','16:00','17:20','self','매그나');e('2027-01-01','17:20','18:30','etc','저녁');e('2027-01-01','18:30','22:00','self','매그나');
   C('2027-01-02');
   return E;
 })();
@@ -8359,6 +8368,8 @@ function w27Put(){
   return true;
 }
 function w27Del(){editTT(function(T){Object.keys(T.x).forEach(function(d){T.x[d]=arr(T.x[d]).filter(function(b){return !(b&&String(b.id||'').indexOf('w27')===0);});});});}
+/* 예전에 넣은 겨울방학 시간표('매그나 자습', 기타)는 새 모양(이름 '매그나', 종류 자습)으로 */
+function w27Old(V){var x=ttData(V).x;return Object.keys(x).some(function(d){return arr(x[d]).some(function(b){return b&&String(b.id||'').indexOf('w27')===0&&String(b.t||'').indexOf('매그나 자습')===0;});});}
 
 /* ---------- 방: 참여 코드, 새 방, 방 바꾸기 (웹 판) ---------- */
 // 참여 링크: 사이트주소#join=<저장소 이름>  -> 참여 코드 6자리 -> 이름 고르기
@@ -8444,7 +8455,7 @@ function roomTick(){
   var ri=S.roomInfo||{};
   roomsRemember({url:S.remote.url,room:S.remote.room,name:ri.name||'',code:ri.code||''});
   syncAddr();
-  if(!ri.code&&!S.codeTried&&canWrite()){S.codeTried=true;setTimeout(function(){makeCode(false);},400);}
+  if(!ri.code&&!S.codeTried&&canWrite()&&S.ready&&!isSolo()){S.codeTried=true;setTimeout(function(){makeCode(false);},400);}
   if(S.ready){var lf=null;try{lf=sessionStorage.getItem('gbb_left');if(lf)sessionStorage.removeItem('gbb_left');}catch(e){}if(lf)flash("'"+lf+"'에서 나왔습니다. "+jos(roomName(),'으로','로')+' 옮겼습니다.');}
   if(view().me&&!S.modal){
     var f=null;try{f=sessionStorage.getItem('gbb_newroom');}catch(e){}
@@ -8501,13 +8512,14 @@ document.addEventListener('input',function(e){
 function roomSec(V){
   if(!S.net||S.net.mode!=='firebase'||!S.remote)return '';
   var ri=S.roomInfo||{},isAdm=!!(V.me&&adminId(V)===V.me);
-  var h='<div class="sec rmsec"><h3>방</h3><div class="rmbox"><div><small>지금 방</small><b>'+esc(roomName())+'</b></div><div><small>참여 코드</small><b class="rmcode">'+(ri.code?fmtCode(ri.code):'만드는 중')+'</b></div></div>';
+  var h='<div class="sec rmsec"><h3>방</h3><div class="rmbox"><div><small>지금 방</small><b>'+esc(roomName())+'</b></div>'+(isSolo(V)?'<div><small>방 종류</small><b>개인용 (나 혼자)</b></div>':'<div><small>참여 코드</small><b class="rmcode">'+(ri.code?fmtCode(ri.code):'만드는 중')+'</b></div>')+'</div>';
   if(S.net.size)h+='<p class="hint rmsz">이 방 기록 '+fmtBytes(S.net.size())+' · 이 기기가 이번 달 받은 양 '+fmtBytes(dlMonth())+'</p>';
-  h+='<div class="row" style="margin-top:10px"><button class="btn small primary" data-act="open" data-modal="invite"'+(ri.code?'':' disabled')+'>친구 초대하기</button>'+(isAdm&&ri.code?'<button class="btn small" data-act="open" data-modal="roomadm">방 이름, 코드 바꾸기</button>':'')+(isStandalone()?'':'<button class="btn small" data-act="open" data-modal="a2hs">앱으로 추가하기</button>')+'</div>';
+  if(isSolo(V))h+='<div class="row" style="margin-top:10px">'+(isAdm?'<button class="btn small" data-act="open" data-modal="roomadm">방 이름 바꾸기</button>':'')+(isStandalone()?'':'<button class="btn small" data-act="open" data-modal="a2hs">앱으로 추가하기</button>')+'</div>';
+  else h+='<div class="row" style="margin-top:10px"><button class="btn small primary" data-act="open" data-modal="invite"'+(ri.code?'':' disabled')+'>친구 초대하기</button>'+(isAdm&&ri.code?'<button class="btn small" data-act="open" data-modal="roomadm">방 이름, 코드 바꾸기</button>':'')+(isStandalone()?'':'<button class="btn small" data-act="open" data-modal="a2hs">앱으로 추가하기</button>')+'</div>';
   if(isAdm||isSolo(V)){h+='<div class="solosec" style="margin-top:12px"><label class="lb" style="margin-top:0">방 종류</label>';
     if(isAdm)h+='<div class="seg mini" role="group" aria-label="방 종류" style="grid-template-columns:1fr 1fr"><button data-act="room-solo" data-v="0" aria-pressed="'+(isSolo(V)?'false':'true')+'">팀용</button><button data-act="room-solo" data-v="1" aria-pressed="'+(isSolo(V)?'true':'false')+'">'+(S.confirm==='solo1'?'한 번 더 누르면 개인용':'개인용')+'</button></div>';
     h+='<p class="hint" style="margin-top:6px">'+(isSolo(V)?'<b>개인용 방</b>입니다. 할 일, 타이머, 시간표, 진도, 리포트만 보입니다.':'팀용 방입니다. 개인용으로 바꾸면 순위·도전·게시판·메시지·상점과 점수·배지가 숨겨집니다(기록은 지우지 않음).')+'</p>';
-    if(isSolo(V)&&V.me)h+='<div class="row" style="margin-top:8px">'+(w27Has(V)?'<button class="btn small" data-act="w27-put">겨울방학 시간표 다시 넣기</button><button class="btn small" data-act="w27-del">'+(S.confirm==='w27del'?'한 번 더 누르면 뺍니다':'겨울방학 시간표 빼기')+'</button>':'<button class="btn small primary" data-act="w27-put">겨울방학 시간표(12/20~1/2) 넣기</button>')+'</div>';
+    if(isSolo(V)&&V.me&&(admCodeOn()||w27Has(V)))h+='<div class="row" style="margin-top:8px">'+(w27Has(V)?'<button class="btn small" data-act="w27-put">겨울방학 시간표 다시 넣기</button><button class="btn small" data-act="w27-del">'+(S.confirm==='w27del'?'한 번 더 누르면 뺍니다':'겨울방학 시간표 빼기')+'</button>':'<button class="btn small primary" data-act="w27-put">겨울방학 시간표(12/20~1/2) 넣기</button>')+'</div>';
     h+='</div>';}
   h+='<div class="rmacts"><button class="rmact mv" data-act="open" data-modal="rooms"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></svg></i><span><b>방 옮기기</b><small>다른 방으로 가기</small></span></button>';
   h+='<button class="rmact nw" data-act="open" data-modal="newroom"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span><b>새로운 방 만들기</b><small>기록은 새로 시작</small></span></button>'+(crRooms().length?'<button class="rmact cr" data-act="open" data-modal="carry"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></i><span><b>다른 방에서 가져오기</b><small>내 일정, 할 일, 시간표, 과목 설정</small></span></button>':'')+'</div></div>';
@@ -8543,16 +8555,16 @@ function modalNewRoom(V){
   b+='<label class="lb" for="nrPeople">참여할 사람</label><textarea id="nrPeople" rows="4" data-draft="nrPeople" placeholder="한 줄에 한 명씩 적으세요. 맨 위가 방장입니다."></textarea>';
   b+='<p class="hint" style="margin-top:6px">비워 두어도 됩니다. 들어온 친구가 자기 이름을 직접 추가할 수 있습니다.</p>';
   b+='<label class="lb">방 종류</label><div class="seg mini" role="group" aria-label="방 종류" style="grid-template-columns:1fr 1fr"><button data-act="nr-solo" data-v="0" aria-pressed="'+(S.nrSolo?'false':'true')+'">팀용 (친구들과)</button><button data-act="nr-solo" data-v="1" aria-pressed="'+(S.nrSolo?'true':'false')+'">개인용 (나 혼자)</button></div><p class="hint" style="margin-top:6px">'+(S.nrSolo?'개인용 방에는 순위·도전·게시판·메시지·상점과 점수·배지가 없습니다. 위 참여할 사람 칸의 맨 위 이름(없으면 \'나\')으로 들어갑니다.':'친구들과 같이 쓰는 방입니다.')+'</p>';
-  if(S.nrSolo)b+='<button class="nrchk" data-act="nr-w27" aria-pressed="'+(S.nrW27!==false?'true':'false')+'"><i aria-hidden="true"></i>겨울방학 시간표(12/20~1/2) 넣기</button>';
+  if(S.nrSolo&&admCodeOn())b+='<button class="nrchk" data-act="nr-w27" aria-pressed="'+(S.nrW27!==false?'true':'false')+'"><i aria-hidden="true"></i>겨울방학 시간표(12/20~1/2) 넣기</button>';
   b+='<button class="nrchk" data-act="nr-subj" aria-pressed="'+(S.nrSubj?'true':'false')+'"><i aria-hidden="true"></i>지금 방의 과목 목록 그대로 쓰기</button>';
   b+='<div class="row" style="margin-top:12px"><button class="btn primary" data-act="nr-make"'+(S.nrBusy?' disabled':'')+'>'+(S.nrBusy?'만드는 중':'새로운 방 만들기')+'</button></div></div>';
   return dlg('',{id:'newroom',t:'새로운 방 만들기'},b);
 }
 function modalRoomAdm(V){
   var ri=S.roomInfo||{};
-  if(!(V.me&&adminId(V)===V.me&&ri.code))return dlg('',{id:'roomadm',t:'방 이름, 코드 바꾸기'},'<p class="hint">방장만 바꿀 수 있습니다.</p>');
+  if(!(V.me&&adminId(V)===V.me&&(ri.code||isSolo(V))))return dlg('',{id:'roomadm',t:'방 이름, 코드 바꾸기'},'<p class="hint">방장만 바꿀 수 있습니다.</p>');
   var b='<div class="sec" style="margin-top:0"><label class="lb" for="rmRename" style="margin-top:0">방 이름</label><div class="row"><input id="rmRename" type="text" maxlength="16" data-draft="rmRename" data-enter="room-rename" placeholder="'+esc(roomName())+'"><button class="btn small" data-act="room-rename">이름 바꾸기</button></div></div>';
-  b+='<div class="sec"><h3>참여 코드<small>지금 '+fmtCode(ri.code)+'</small></h3><div class="row"><button class="btn small'+(S.confirm==='recode'?' warn':'')+'" data-act="room-recode">'+(S.confirm==='recode'?'한 번 더 누르면 코드를 바꿉니다':'참여 코드 바꾸기')+'</button></div><p class="hint" style="margin-top:6px">코드를 바꾸면 예전 코드로는 들어올 수 없습니다. 이미 들어온 사람은 그대로입니다.</p></div>';
+  if(!isSolo(V))b+='<div class="sec"><h3>참여 코드<small>지금 '+fmtCode(ri.code)+'</small></h3><div class="row"><button class="btn small'+(S.confirm==='recode'?' warn':'')+'" data-act="room-recode">'+(S.confirm==='recode'?'한 번 더 누르면 코드를 바꿉니다':'참여 코드 바꾸기')+'</button></div><p class="hint" style="margin-top:6px">코드를 바꾸면 예전 코드로는 들어올 수 없습니다. 이미 들어온 사람은 그대로입니다.</p></div>';
   return dlg('',{id:'roomadm',t:'방 이름, 코드 바꾸기'},b);
 }
 function makeRoom(){
@@ -8563,19 +8575,19 @@ function makeRoom(){
   delete cfg.roster;delete cfg.admin;
   cfg.roster=ppl.map(function(n,i){return {id:'m'+(i+1),name:n};});
   if(typeof cfg.certHour!=='number')cfg.certHour=29;
-  delete cfg.solo;if(S.nrSolo){cfg.solo=1;ppl=(ppl.length?ppl:['나']).slice(0,1);cfg.roster=ppl.map(function(n,i){return {id:'m'+(i+1),name:n};});}
+  delete cfg.solo;if(S.nrSolo){cfg.solo=1;['notice','meet','prizes','prize','finalOk','cgoal','penalty','penaltyFinal'].forEach(function(k){delete cfg[k];});if(S.nrSubj){var Vs0=view(),sk0=Vs0.me?skipOf(Vs0,Vs0.me):{};Object.keys(subs).forEach(function(k){var x=subs[k];if(!x||sk0[k]){delete subs[k];return;}x=subs[k]=clone(x);x.by='m1';if(Vs0.me&&Array.isArray(x.items))x.items=x.items.filter(function(it){return it&&(!it.by||it.by===Vs0.me);}).map(function(it){var y=clone(it);if(y.by)y.by='m1';return y;});});}ppl=(ppl.length?ppl:['나']).slice(0,1);cfg.roster=ppl.map(function(n,i){return {id:'m'+(i+1),name:n};});}
   S.nrBusy=true;render();
-  newCode(url).then(function(code){
+  (S.nrSolo?Promise.resolve(''):newCode(url)).then(function(code){
     var now=Date.now(),jobs=[[room+'/d/meta/config',cfg],[room+'/d/meta/room',{name:nm,code:code,at:now}]];
     Object.keys(subs).forEach(function(k){if(/^[A-Za-z0-9_-]{1,80}$/.test(k)&&subs[k]&&typeof subs[k]==='object')jobs.push([room+'/d/subjects/'+k,subs[k]]);});
-    jobs.push(['joincode-'+code,{r:room,n:nm,at:now}]);
+    if(code)jobs.push(['joincode-'+code,{r:room,n:nm,at:now}]);
     var i=0;
     function next(){if(i>=jobs.length)return Promise.resolve();var j=jobs[i++];return fbRaw(url,j[0],'PUT',j[1]).then(next);}
     return next().then(function(){
       if(ppl.length){try{localStorage.setItem('gbb_me@'+room,'m1');localStorage.setItem('gbb_pinask@'+room,JSON.stringify({m1:1}));}catch(e){}}
       if(!S.nrSolo){try{sessionStorage.setItem('gbb_newroom','1');}catch(e){}}
       S.draft.nrName='';S.draft.nrPeople='';persistDrafts();
-      if(S.nrSolo&&S.nrW27!==false){try{sessionStorage.setItem('gbb_w27',room);}catch(e){}}
+      if(S.nrSolo&&S.nrW27!==false&&admCodeOn()){try{sessionStorage.setItem('gbb_w27',room);}catch(e){}}
       goRoom({url:url,room:room,name:nm,code:code});
     });
   }).catch(function(){S.nrBusy=false;flash('방을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');render();});
@@ -8917,18 +8929,18 @@ function crLoad(e){
   var k0=me+'_',k1=me+'_9999';
   var dq=fetch(e.url.replace(/\/+$/,'')+'/rooms/'+e.room+'/d/days.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(k0)+'%22&endAt=%22'+encodeURIComponent(k1)+'%22')
     .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).catch(function(){return get('days');});
-  Promise.all([get('meta/config'),get('meta/room'),get('subjects'),get('events'),get('plans'),get('progress/'+me),dq]).then(function(r){
+  Promise.all([get('meta/config'),get('meta/room'),get('subjects'),get('events'),get('plans'),get('progress/'+me),dq,get('inbox/'+me)]).then(function(r){
     if(!S.cr||S.cr.src!==e)return;
     var cfg=obj(r[0]),ros=arr(cfg.roster).filter(function(m){return m&&m.id;}),who=ros.filter(function(m){return m.id===me;})[0];
     if(!who){S.cr.step='err';S.cr.err='그 방에서 누구였는지 찾지 못했습니다. 그 방에 들어가 이름을 고른 뒤 다시 해 주세요.';render();return;}
     var days={};Object.keys(crObj(r[6])).forEach(function(k){if(k.indexOf(me+'_')===0)days[k]=r[6][k];});
-    S.cr.D={name:String(who.name||''),room:String(obj(r[1]).name||e.name||'공부방'),subjects:crObj(r[2]),events:crObj(r[3]),plans:crObj(r[4]),prog:obj(r[5]),days:days};
+    S.cr.D={name:String(who.name||''),room:String(obj(r[1]).name||e.name||'공부방'),subjects:crObj(r[2]),events:crObj(r[3]),plans:crObj(r[4]),prog:obj(r[5]),days:days,inbox:obj(r[7])};
     S.cr.step='preview';render();
   }).catch(function(){if(S.cr){S.cr.step='err';S.cr.err='그 방 기록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';render();}});
 }
 /* 무엇을 어떻게 쓸지 정한다(미리 보기 숫자와 실제 쓰기가 같은 계산) */
 function crPlan(V,D,opt){
-  var me=V.me,t=today(),W={},n={ev:0,evDup:0,goal:0,goalDup:0,plan:0,blk:0,sch:false,schHad:false,schSrc:false,blkSrc:0,unit:0,chk:0,misc:0,newSubs:[],recDays:0,recMins:0,recGoal:0};
+  var me=V.me,t=today(),W={},gmap={},n={ib:0,ev:0,evDup:0,goal:0,goalDup:0,plan:0,blk:0,sch:false,schHad:false,schSrc:false,blkSrc:0,unit:0,chk:0,misc:0,newSubs:[],recDays:0,recMins:0,recGoal:0};
   var srcSkip=obj(D.prog.skip),byName={},maxOrd=0;
   V.subs.forEach(function(s){byName[s.name.trim()]=s;maxOrd=Math.max(maxOrd,s.order);});
   // 과목 맞추기: 이름이 같은 과목, 없으면(내가 듣던 과목이면) 새로 만든다
@@ -8970,12 +8982,18 @@ function crPlan(V,D,opt){
         var sid=ms(g.sid),key=g.text+'|'+sid;
         if(seen[key]){n.goalDup++;return;}
         if(d.goals.length>=GMAX)return;
-        seen[key]=1;var y=clone(g);y.id=rid('g');y.sid=sid;
+        seen[key]=1;var y=clone(g);y.id=rid('g');y.sid=sid;gmap[date+'|'+g.id]=date+'|'+y.id;
         if(y.pid){if(pmap[y.pid])y.pid=pmap[y.pid];else{delete y.pid;delete y.part;}}
         d.goals.push(y);added++;n.goal++;
       });
+      if(added&&obj(D.days[k]).ord&&d.goals.length===added)d.ord=1;
       if(added)W['days/'+me+'_'+date]=cleanDay(d);
     });
+    /* 할 일 모음(날짜 없는 할 일): 같은 글·과목은 건너뜀 */
+    var sib=obj(obj(D.inbox).items),tib=clone(obj(V.inbox[me])),tit=tib.items=obj(tib.items),iseen={},ich=false;
+    Object.keys(tit).forEach(function(k){var x=obj(tit[k]);iseen[String(x.t)+'|'+(x.sid||'')]=1;});
+    Object.keys(sib).forEach(function(k){var x=obj(sib[k]);if(!x.t)return;var sid=x.sid?ms(x.sid):'',key=String(x.t)+'|'+sid;if(iseen[key]||Object.keys(tit).length>=IB_MAX)return;iseen[key]=1;var y=clone(x);if(sid)y.sid=sid;else delete y.sid;var nid=rid('i');tit[nid]=y;gmap['ib|'+k]='ib|'+nid;n.ib++;ich=true;});
+    if(ich)W['inbox/'+me]=tib;
   }
   // 내 설정(progress): 시간표, 과목 설정
   var P0=obj(V.progress[me]),P=clone(P0),sp=D.prog,pch=false;
@@ -9059,6 +9077,11 @@ function crPlan(V,D,opt){
     if(sp.reset&&!P.reset){P.reset=clone(sp.reset);pch=true;}
     if(sp.title&&!P.title){P.title=sp.title;pch=true;}
   }
+  /* 전체 할 일의 '할 것' 묶음 표시와 묶음 이름 */
+  if(opt.goal){
+    var gp=P.gap=obj(clone(P.gap||{}));Object.keys(obj(sp.gap)).forEach(function(k){var nk=gmap[k];if(nk&&gp[nk]==null){gp[nk]=sp.gap[k];pch=true;}});
+    var gn=P.gapn=obj(clone(P.gapn||{}));Object.keys(obj(sp.gapn)).forEach(function(k){if(!gn[k]&&sp.gapn[k]){gn[k]=sp.gapn[k];pch=true;}});
+  }
   if(pch)W['progress/'+me]=P;
   return {W:W,n:n};
 }
@@ -9079,7 +9102,7 @@ function modalCarry(V){
     var adm=adminId(V)===V.me,pr=crPlan(V,D,{ev:true,goal:true,tt:true,sch:true,prog:true,sub:o.sub,rec:adm}).n;
     b+='<p class="hint" style="margin:0 0 6px"><b>'+esc(D.room)+'</b>의 <b>'+esc(D.name)+'</b> 님 것을 지금 방의 <b>'+esc(V.byId[V.me].name)+'</b> 님에게 복사합니다.</p>';
     b+=one('ev','수행평가와 일정','새로 '+pr.ev+'개'+(pr.evDup?', 이미 있는 '+pr.evDup+'개는 건너뜀':''));
-    b+=one('goal','오늘부터의 할 일','할 일 '+pr.goal+'개, 마감 계획 '+pr.plan+'개'+(pr.goalDup?', 겹치는 '+pr.goalDup+'개는 건너뜀':''));
+    b+=one('goal','오늘부터의 할 일','할 일 '+pr.goal+'개, 할 일 모음 '+pr.ib+'개, 마감 계획 '+pr.plan+'개'+(pr.goalDup?', 겹치는 '+pr.goalDup+'개는 건너뜀':''));
     b+=one('tt','고정 일정(학원 등)',pr.blkSrc?'새로 '+pr.blk+'개'+(pr.blkSrc>pr.blk?', 이미 있는 '+(pr.blkSrc-pr.blk)+'개는 건너뜀':''):'가져올 고정 일정이 없습니다');
     b+=one('sch','학교 시간표',pr.schSrc?(pr.schHad?'지금 내 학교 시간표를 이 방 것으로 바꿉니다':'가져옵니다'):'가져올 학교 시간표가 없습니다');
     b+=one('prog','과목 설정','단원 '+pr.unit+'개, 진도 체크 '+pr.chk+'개, 줄임말·색·안 듣는 과목·하루 목표');
@@ -9262,11 +9285,11 @@ function flagCard(V,k){
 }
 function viewRoom(V){
   var t=today(),L=liveOf(V,V.me),day=dayOf(V,V.me,t),subs=mySubs(V),sel=S.draft.timeSub||(L?L.sid:(subs[0]?subs[0].id:'etc')),total=sumMins(day.mins)+sumMins(day.manual);
-  var h='<div class="view" id="view-room"><header class="vhead"><div><h1>공부방</h1><p>타이머를 켜면 모두에게 공부 중으로 보입니다.</p></div></header><div class="cols"><div class="stack">';
+  var h='<div class="view" id="view-room"><header class="vhead"><div><h1>공부방</h1><p>'+(isSolo(V)?'과목을 고르고 타이머를 켜서 공부 시간을 잽니다.':'타이머를 켜면 모두에게 공부 중으로 보입니다.')+'</p></div></header><div class="cols"><div class="stack">';
   h+='<section class="card" id="c-timer" style="--k:0"><div class="ct"><h2>공부 타이머<small>오늘 '+fmtMins(total)+'</small></h2>'+(L?'<button class="btn small soft" data-act="focus-open">크게 보기</button>':'')+'</div>'+studyGoalBar(V,total);
   h+=timerBody(V,L,sel,subs);
   h+=lockRow(L);
-  h+='<div class="sec"><h3>직접 입력<small>타이머 없이 공부한 시간</small></h3><div class="tbtns"><button class="btn" data-act="time-add" data-m="10">+10분</button><button class="btn" data-act="time-add" data-m="30">+30분</button><button class="btn" data-act="time-add" data-m="60">+1시간</button></div><p class="hint" style="margin-top:8px">직접 입력은 하루 1시간까지 점수에 들어갑니다.</p>';
+  h+='<div class="sec"><h3>직접 입력<small>타이머 없이 공부한 시간</small></h3><div class="tbtns"><button class="btn" data-act="time-add" data-m="10">+10분</button><button class="btn" data-act="time-add" data-m="30">+30분</button><button class="btn" data-act="time-add" data-m="60">+1시간</button></div><p class="hint solox" style="margin-top:8px">직접 입력은 하루 1시간까지 점수에 들어갑니다.</p>';
   var lastM=S.mlog.filter(function(x){return x.date===t&&x.mid===V.me&&(+day.manual[x.sid]||0)>0;}).slice(-1)[0],mk=Object.keys(day.manual).filter(function(x){return (+day.manual[x]||0)>0;});
   if(lastM)h+='<div class="undo" id="undo-'+lastM.n+'"><span>방금 '+esc(subLabel(V,lastM.sid))+'에 '+fmtMins(lastM.m)+'을 넣었습니다.</span><button class="btn small" data-act="time-undo">되돌리기</button></div>';
   if(mk.length){
@@ -9282,7 +9305,7 @@ function viewRoom(V){
     keys.forEach(function(x){var a=+day.mins[x]||0,b=+day.manual[x]||0;h+='<li id="tm-'+esc(x)+'"><span>'+esc(subLabel(V,x))+(b?'<small>직접 입력 '+fmtMins(b)+'</small>':'')+'</span><span><b>'+fmtMins(a+b)+'</b></span></li>';});
     h+='</ul></div>';
   }
-  return h+'</section>'+cgCard(V,1)+togetherCard(V,2)+'</div><div class="stack">'+songsCard(V,1)+peopleCard(V,t,2)+flagCard(V,3)+quietCard(V,4)+'</div></div></div>';
+  return h+'</section>'+cgCard(V,1)+togetherCard(V,2)+'</div><div class="stack">'+songsCard(V,1)+(isSolo(V)?goalsCard(V,t,2):'')+peopleCard(V,t,2)+flagCard(V,3)+quietCard(V,4)+'</div></div></div>';
 }
 
 /* ---------- 진도 ---------- */
@@ -9452,13 +9475,14 @@ function viewReport(V){
   h+='</div></header><div class="tiles" id="tiles-'+S.repWeek+'">';
   h+='<div class="tile" style="--k:0"><small>공부 시간</small><b>'+fmtMins(me.mins)+'</b><span class="'+(diff>0&&pm.mins?'up':'')+'">'+dtx+'</span></div>';
   h+='<div class="tile" style="--k:1"><small>할 일 달성률</small><b>'+(me.n?Math.round(me.done/me.n*100)+'%':'-')+'</b><span>완료 '+me.done+' / 전체 '+me.n+'</span></div>';
-  h+='<div class="tile" style="--k:2"><small>점수</small><b>'+me.pts+'점</b><span>'+order.length+'명 중 '+pos+'위</span></div>';
-  h+='<div class="tile" style="--k:3"><small>출석</small><b>'+me.att+'일</b><span>인증 '+me.cert+'일</span></div></div>';
-  h+='<div class="cols"><div class="stack"><section class="card" id="c-rchart-'+S.repWeek+'" style="--k:1"><div class="ct"><h2>요일별 공부 시간</h2><div class="lgd"><span><i style="background:var(--accent-mark)"></i>나</span><span><i style="background:var(--ink-3);opacity:.45"></i>참여 인원 평균</span></div></div>';
-  h+=barChart(Wk.days.map(function(d){return DOW[pd(d).getDay()]+' '+pd(d).getDate();}),me.daily,avg)+'</section>';
-  h+='<section class="card" id="c-rdaily-'+S.repWeek+'" style="--k:2"><div class="ct"><h2>하루별 기록</h2></div><div class="wtwrap"><table class="tb"><thead><tr><th>날짜</th><th>공부 시간</th><th>할 일</th><th>점수</th><th>인증</th></tr></thead><tbody>';
-  Wk.days.forEach(function(d,i){h+='<tr'+(d===t?' class="me"':'')+'><td>'+esc(shortDate(d))+' '+DOW[pd(d).getDay()]+'</td><td>'+(me.daily[i]?fmtMins(me.daily[i]):'-')+'</td><td>'+(me.dn[i]?me.ddone[i]+'/'+me.dn[i]:'-')+'</td><td>'+(me.dpts[i]||'-')+'</td><td>'+(me.dcert[i]?'완료':'-')+'</td></tr>';});
-  h+='<tr class="sum"><td>합계</td><td>'+fmtMins(me.mins)+'</td><td>'+me.done+'/'+me.n+'</td><td>'+me.pts+'</td><td>'+me.cert+'일</td></tr></tbody></table></div></section>'+reportTimes(V,Wk,me)+'</div>';
+  if(isSolo(V)){var spast=Wk.days.filter(function(d){return d<=t;}).length||1,sdays=me.daily.filter(function(m){return m>0;}).length;h+='<div class="tile" style="--k:2"><small>하루 평균</small><b>'+fmtMins(Math.round(me.mins/spast))+'</b><span>지난 '+spast+'일 기준</span></div><div class="tile" style="--k:3"><small>공부한 날</small><b>'+sdays+'일</b><span>'+spast+'일 중</span></div></div>';}
+  else{h+='<div class="tile" style="--k:2"><small>점수</small><b>'+me.pts+'점</b><span>'+order.length+'명 중 '+pos+'위</span></div>';
+  h+='<div class="tile" style="--k:3"><small>출석</small><b>'+me.att+'일</b><span>인증 '+me.cert+'일</span></div></div>';}
+  h+='<div class="cols"><div class="stack"><section class="card" id="c-rchart-'+S.repWeek+'" style="--k:1"><div class="ct"><h2>요일별 공부 시간</h2><div class="lgd"><span><i style="background:var(--accent-mark)"></i>나</span><span class="solox"><i style="background:var(--ink-3);opacity:.45"></i>참여 인원 평균</span></div></div>';
+  h+=barChart(Wk.days.map(function(d){return DOW[pd(d).getDay()]+' '+pd(d).getDate();}),me.daily,isSolo(V)?avg.map(function(){return 0;}):avg)+'</section>';
+  h+='<section class="card" id="c-rdaily-'+S.repWeek+'" style="--k:2"><div class="ct"><h2>하루별 기록</h2></div><div class="wtwrap"><table class="tb"><thead><tr><th>날짜</th><th>공부 시간</th><th>할 일</th><th class="solox">점수</th><th class="solox">인증</th></tr></thead><tbody>';
+  Wk.days.forEach(function(d,i){h+='<tr'+(d===t?' class="me"':'')+'><td>'+esc(shortDate(d))+' '+DOW[pd(d).getDay()]+'</td><td>'+(me.daily[i]?fmtMins(me.daily[i]):'-')+'</td><td>'+(me.dn[i]?me.ddone[i]+'/'+me.dn[i]:'-')+'</td><td class="solox">'+(me.dpts[i]||'-')+'</td><td class="solox">'+(me.dcert[i]?'완료':'-')+'</td></tr>';});
+  h+='<tr class="sum"><td>합계</td><td>'+fmtMins(me.mins)+'</td><td>'+me.done+'/'+me.n+'</td><td class="solox">'+me.pts+'</td><td class="solox">'+me.cert+'일</td></tr></tbody></table></div></section>'+reportTimes(V,Wk,me)+'</div>';
   var subj=Object.keys(me.subj).map(function(k){return {k:k,m:me.subj[k]};}).sort(function(a,b){return b.m-a.m;}),smax=subj.length?subj[0].m:0;
   h+='<div class="stack"><section class="card" id="c-rsubj-'+S.repWeek+'" style="--k:2"><div class="ct"><h2>과목별 공부 시간</h2></div>';
   if(!subj.length)h+='<p class="empty">이 주에 기록된 공부 시간이 없습니다.</p>';
@@ -9468,7 +9492,7 @@ function viewReport(V){
   moreCut('rcmp',byT).forEach(function(o){h+='<div class="hb'+(o.p.me?'':' o')+'"><span>'+esc(o.p.name)+'</span><span class="tr"><i style="width:'+(tmax?Math.round(o.mins/tmax*100):0)+'%"></i></span><small>'+fmtMins(o.mins)+'</small></div>';});
   h+='<div class="wtwrap" style="margin-top:12px"><table class="tb"><thead><tr><th>이름</th><th>공부 시간</th><th>할 일</th><th>점수</th><th>출석</th></tr></thead><tbody>';
   moreCut('rcmp',order).forEach(function(o){h+='<tr'+(o.p.me?' class="me"':'')+'><td>'+esc(o.p.name)+'</td><td>'+fmtMins(o.mins)+'</td><td>'+o.done+'/'+o.n+'</td><td>'+o.pts+'</td><td>'+o.att+'일</td></tr>';});
-  return h+'</tbody></table></div>'+moreBtn('rcmp',order.length)+'</section></div></div>'+reportMore(V,from,Wk,Pv)+'</div>';
+  return h+'</tbody></table></div>'+moreBtn('rcmp',order.length)+'</section></div>'+(isSolo(V)?reportMore(V,from,Wk,Pv)+'</div>':'</div>'+reportMore(V,from,Wk,Pv))+'</div>';
 }
 
 /* ---------- 메시지와 찌르기 ---------- */
@@ -10002,28 +10026,28 @@ function modalSettings(V){
   b+='</div></div>';
   var tp=themePref(),acNow=accentPref().id,cNow=conceptPref();
   function sws(g){return ACCENTS.filter(function(x){return x.g===g;}).map(function(x){var lk=shopLock(V,'a:'+x.id);return '<button class="sw'+(lk?' lk':'')+'" data-act="'+(lk?'shop-open':'accent')+'" data-v="'+(lk?'a:':'')+x.id+'" style="--a:'+x.l.a+';--b:'+x.d.a+'" aria-pressed="'+(acNow===x.id?'true':'false')+'" aria-label="대표 색 '+x.name+(lk?', 상점에서 잉크 '+lk.price+'방울':'')+'" title="'+x.name+'"></button>';}).join('');}
-  if(V.me){var hg=!!obj(V.progress[V.me]).hideGoals;b+='<div class="fld"><h3>내 할 일 공개<small>다른 사람이 볼 수 있는 범위</small></h3><div class="chips"><button class="chip" data-act="hide-goals" data-v="0" aria-pressed="'+(hg?'false':'true')+'">내용까지 보이기</button><button class="chip" data-act="hide-goals" data-v="1" aria-pressed="'+(hg?'true':'false')+'">개수만 보이기</button></div><p class="hint" style="margin-top:6px">'+(hg?'다른 사람에게는 할 일 개수와 끝낸 개수만 보입니다.':'참여 인원 목록에서 내 할 일 내용이 보입니다.')+'</p></div>';}
+  if(V.me){var hg=!!obj(V.progress[V.me]).hideGoals;b+='<div class="fld solox"><h3>내 할 일 공개<small>다른 사람이 볼 수 있는 범위</small></h3><div class="chips"><button class="chip" data-act="hide-goals" data-v="0" aria-pressed="'+(hg?'false':'true')+'">내용까지 보이기</button><button class="chip" data-act="hide-goals" data-v="1" aria-pressed="'+(hg?'true':'false')+'">개수만 보이기</button></div><p class="hint" style="margin-top:6px">'+(hg?'다른 사람에게는 할 일 개수와 끝낸 개수만 보입니다.':'참여 인원 목록에서 내 할 일 내용이 보입니다.')+'</p></div>';}
   if(V.me)b+='<div class="fld"><h3>학교 시간표<small>수업 전에 과목과 장소를 알려 줌</small></h3><div class="row"><button class="btn small" data-act="open" data-modal="school">'+(schOf(V,V.me).has?'고치기':'넣기')+'</button></div></div>';
   if(V.me)b+='<div class="fld"><h3>과목 색과 줄임말<small>나에게만 적용</small></h3><div class="row"><button class="btn small" data-act="abbr-open">바꾸기</button></div></div>';
   b+='<div class="sec"><h3>화면<small>이 기기에만 적용</small></h3><div class="shrow"><span>'+INK_SVG+'자물쇠가 있는 것은 상점에서 잉크로 삽니다</span><button class="btn small" data-act="open" data-modal="shop">상점</button></div><h4 class="lb" style="margin-top:0">컨셉</h4><div class="cvs" role="group" aria-label="컨셉 디자인">'+CONCEPTS.filter(function(x){return !x.hid||shopShown(V,'c:'+x.id);}).map(function(x){return (function(lk){return '<button class="cv'+(lk?' lk':'')+'" data-act="'+(lk?'shop-open':'concept')+'" data-v="'+(lk?'c:':'')+x.id+'" aria-pressed="'+(cNow.id===x.id?'true':'false')+'"'+(lk?' aria-label="'+esc(x.name)+', 상점에서 잉크 '+lk.price+'방울"':'')+'><span class="cvp cvp-'+x.id+'" aria-hidden="true"><i></i><i></i><i></i></span><span>'+x.name+'</span>'+(lk?shopLockTag(lk):'')+'</button>';})(shopLock(V,'c:'+x.id));}).join('')+'</div>';
   b+='<h4 class="lb">밝기</h4>'+(cNow.mode?'<p class="hint">'+cNow.name+' 컨셉은 항상 어둡게 보입니다.</p>':'<div class="chips">'+[['auto','기기 설정에 맞춤'],['light','밝게'],['dark','어둡게']].map(function(x){return '<button class="chip" data-act="theme" data-v="'+x[0]+'" aria-pressed="'+(tp===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div>');
   b+='<h4 class="lb">대표 색</h4><div class="sws" role="group" aria-label="대표 색">'+sws('b')+'</div><h4 class="lb">파스텔</h4><div class="sws" role="group" aria-label="파스텔 대표 색">'+sws('p')+'</div><h4 class="lb">타이머 모양</h4><div class="cvs tsv" role="group" aria-label="타이머 모양">'+TSTYLES.filter(function(x){return !TVAR[x[0]]||shopShown(V,'t:'+x[0]);}).map(function(x){return (function(lk){return '<button class="cv'+(lk?' lk':'')+'" data-act="'+(lk?'shop-open':'tstyle')+'" data-v="'+(lk?'t:':'')+x[0]+'" aria-pressed="'+(tstyle()===x[0]?'true':'false')+'"><span class="tsp tsp-'+(TVAR[x[0]]||x[0])+' tsv-'+x[0]+'" aria-hidden="true">'+TSPREV[x[0]]+'</span>'+x[1]+(lk?shopLockTag(lk):'')+'</button>';})(shopLock(V,'t:'+x[0]));}).join('')+'</div><h4 class="lb">글자 크기</h4><div class="chips">'+[['s','작게'],['m','보통'],['l','크게']].map(function(x){var zn=lsGet('gbb_zoom')||'m';return chipBtn('zoom','z',x[0],x[1],zn===x[0]);}).join('')+'</div></div>';
   if(V.me){var gmS=+obj(V.progress[V.me]).goalMins||0;b+='<div class="sec"><h3>하루 공부 목표<small>나만 보입니다</small></h3><div class="amt"><button data-act="sgoal" data-d="-30" aria-label="30분 줄이기">-30</button><b>'+(gmS?fmtMins(gmS):'없음')+'</b><button data-act="sgoal" data-d="30" aria-label="30분 늘리기">+30</button></div><p class="hint">정하면 공부방 타이머와 오늘 점수 칸에 얼마나 채웠는지 보입니다.</p></div>';}
-  if(V.me)b+='<div class="sec"><h3>내 점수 초기화<small>'+esc(V.byId[V.me].name)+'</small></h3><p class="hint">지금까지 쌓인 내 점수만 0점으로 돌립니다. 할 일과 공부 시간 기록은 그대로 남고, 다른 사람 점수는 바뀌지 않습니다.</p><div class="row" style="margin-top:10px"><button class="btn" data-act="score-reset"'+dis+'>'+(S.confirm==='reset'?'한 번 더 누르면 초기화됩니다':'내 점수 초기화')+'</button></div></div>';
+  if(V.me)b+='<div class="sec solox"><h3>내 점수 초기화<small>'+esc(V.byId[V.me].name)+'</small></h3><p class="hint">지금까지 쌓인 내 점수만 0점으로 돌립니다. 할 일과 공부 시간 기록은 그대로 남고, 다른 사람 점수는 바뀌지 않습니다.</p><div class="row" style="margin-top:10px"><button class="btn" data-act="score-reset"'+dis+'>'+(S.confirm==='reset'?'한 번 더 누르면 초기화됩니다':'내 점수 초기화')+'</button></div></div>';
   var adm=adminId(V),isAdm=!!V.me&&adm===V.me,myLock=V.me&&lockOf(V,V.me);
-  if(V.me)b+='<div class="sec"><h3>내 비밀번호<small>'+(myLock?'사용 중':'없음')+'</small></h3><p class="hint">정해 두면 다른 기기에서 '+esc(V.byId[V.me].name)+' 님으로 들어올 때 묻습니다.</p><div class="row" style="margin-top:10px"><button class="btn" data-act="pin-set"'+dis+'>'+(myLock?'비밀번호 바꾸기':'비밀번호 정하기')+'</button>'+(myLock?'<button class="btn" data-act="pin-clear"'+dis+'>'+(S.confirm==='pinclear'?'한 번 더 누르면 없어집니다':'비밀번호 없애기')+'</button>':'')+'</div></div>';
-  b+='<div class="sec"><h3>참여 인원<small>'+V.roster.length+'명</small></h3>';
+  if(V.me)b+='<div class="sec solox"><h3>내 비밀번호<small>'+(myLock?'사용 중':'없음')+'</small></h3><p class="hint">정해 두면 다른 기기에서 '+esc(V.byId[V.me].name)+' 님으로 들어올 때 묻습니다.</p><div class="row" style="margin-top:10px"><button class="btn" data-act="pin-set"'+dis+'>'+(myLock?'비밀번호 바꾸기':'비밀번호 정하기')+'</button>'+(myLock?'<button class="btn" data-act="pin-clear"'+dis+'>'+(S.confirm==='pinclear'?'한 번 더 누르면 없어집니다':'비밀번호 없애기')+'</button>':'')+'</div></div>';
+  b+='<div class="sec solox"><h3>참여 인원<small>'+V.roster.length+'명</small></h3>';
   V.roster.forEach(function(m){
     var can=canWrite()&&(isAdm||m.id===V.me),lk=lockOf(V,m.id);
     b+='<div class="mrow" id="mr-'+esc(m.id)+'">'+av(V.byId[m.id],'s')+'<input type="text" maxlength="12" data-chg="member-name" data-id="'+esc(m.id)+'" aria-label="이름" value="'+esc(V.byId[m.id].name)+'"'+(can?'':' disabled')+'><span class="acts">'+(lk?'<em class="tag">비밀번호</em>':'')+(isAdm&&lk&&m.id!==V.me?'<button class="del" data-act="pin-reset" data-id="'+esc(m.id)+'">'+(S.confirm==='pinreset:'+m.id?'한 번 더 누르면 초기화':'비밀번호 초기화')+'</button>':'')+(isAdm&&m.id!==V.me&&canWrite()?'<button class="del" data-act="admin-give" data-id="'+esc(m.id)+'">'+(S.confirm==='give:'+m.id?'한 번 더 누르면 방장을 넘깁니다':'방장 넘기기')+'</button>':'')+(V.me&&m.id!==V.me&&(isAdm||m.id!==adm)?'<button class="btn small'+(S.confirm==='mem:'+m.id?' warn':'')+'" data-act="member-del" data-id="'+esc(m.id)+'"'+dis+'>'+(S.confirm==='mem:'+m.id?'한 번 더 누르면 삭제':'삭제')+'</button>':'')+'</span></div>';
   });
   if(adm&&V.byId[adm])b+='<p class="hint" style="margin-top:10px">그만두는 사람은 옆의 삭제를 두 번 눌러 목록에서 뺄 수 있습니다. 다른 사람 이름 수정과 비밀번호 초기화, '+esc(V.byId[adm].name)+' 님 삭제는 '+esc(V.byId[adm].name)+' 님만 할 수 있습니다.</p>';
   b+='<div class="row" style="margin-top:10px"><input type="text" maxlength="12" data-draft="memberName" data-enter="member-add" placeholder="추가할 이름" aria-label="추가할 이름"'+dis+'><button class="btn" data-act="member-add"'+dis+'>인원 추가</button></div>'+(canWrite()?bulkSec():'')+'</div>';
-  b+='<div class="sec"><h3>규칙</h3><label for="certHour">인증 마감 시각</label><select id="certHour" data-chg="certHour"'+dis+'>';
+  b+='<div class="sec solox"><h3>규칙</h3><label for="certHour">인증 마감 시각</label><select id="certHour" data-chg="certHour"'+dis+'>';
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 22일 08:56</p>';
+  b+='<p class="hint appver">앱 버전 12월 22일 09:17</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10182,6 +10206,7 @@ function alSync(){
   },{passive:true});
 }
 function soloSeedTick(V){
+  if(!S.w27Fix&&isSolo(V)&&V.me&&S.ready&&canWrite()&&netFresh()&&w27Old(V)){S.w27Fix=true;w27Put();}
   if(S.w27Carry&&!S.modal&&!S.check&&V.me){S.w27Carry=false;if(typeof crRooms==='function'&&crRooms().length)setTimeout(function(){if(!S.modal){openModal('carry',null);render();}},300);return;}
   var fl=null;try{fl=sessionStorage.getItem('gbb_w27');}catch(e){}
   if(!fl||!S.remote||S.remote.room!==fl||!V.me||!S.ready||!canWrite()||!netFresh())return;
@@ -10704,8 +10729,8 @@ function act(name,el){
     case 'nr-subj':S.nrSubj=!S.nrSubj;break;
     case 'nr-solo':S.nrSolo=el.getAttribute('data-v')==='1';break;
     case 'nr-w27':S.nrW27=S.nrW27===false;break;
-    case 'room-solo':{var Vso=view(),on=el.getAttribute('data-v')==='1';if(!Vso.me||adminId(Vso)!==Vso.me||!need())break;if(on===isSolo(Vso))break;if(on&&Vso.roster.length>1&&prev!=='solo1'){S.confirm='solo1';break;}editCfg(function(c){if(on)c.solo=1;else delete c.solo;});flash(on?'개인용 방으로 바꿨습니다. 점수·순위·메시지 같은 기능이 숨겨집니다.':'팀용 방으로 바꿨습니다.');break;}
-    case 'w27-put':if(w27Put())flash('겨울방학 시간표(12/20~1/2)를 시간표에 넣었습니다.');break;
+    case 'room-solo':{var Vso=view(),on=el.getAttribute('data-v')==='1';if(!Vso.me||adminId(Vso)!==Vso.me||!need())break;if(on===isSolo(Vso))break;if(on&&Vso.roster.length>1&&prev!=='solo1'){S.confirm='solo1';break;}editCfg(function(c){if(on){c.solo=1;delete c.notice;delete c.meet;}else delete c.solo;});if(on&&S.remote&&S.roomInfo&&S.roomInfo.code){var oc=S.roomInfo.code,ou=S.remote.url;fbRaw(ou,'joincode-'+oc,'DELETE').catch(function(){});var ni2={name:S.roomInfo.name||roomName(),code:'',at:Date.now()};S.net.write('meta/room',ni2).then(function(){S.roomInfo=ni2;roomTick();render();}).catch(function(){});}if(!on)S.codeTried=false;flash(on?'개인용 방으로 바꿨습니다. 점수·순위·메시지 같은 기능이 숨겨집니다.':'팀용 방으로 바꿨습니다.');break;}
+    case 'w27-put':if(!admCodeOn()&&!w27Has(view()))break;if(w27Put())flash('겨울방학 시간표(12/20~1/2)를 시간표에 넣었습니다.');break;
     case 'w27-del':if(prev!=='w27del'){S.confirm='w27del';break;}w27Del();flash('넣었던 겨울방학 시간표를 뺐습니다.');break;
     case 'nr-make':makeRoom();break;
     case 'room-rename':{
@@ -10901,7 +10926,7 @@ function act(name,el){
     case 'tt-open':{var tk=el.getAttribute('data-k');S.ttSel={k:tk,d:el.getAttribute('data-d'),id:id};S.ttPick=null;openModal(tk==='f'?'ttf':'ttg',null);return;}
     case 'tt-put':{var sl=S.ttSlot;if(!sl)break;closeModal();ttCommit('q',sl.d,id,sl.m,Math.min(sl.m+60,29*60),sl.d);return;}
     case 'tt-xdur':S.ttXDur=+el.getAttribute('data-m')||60;break;
-    case 'tt-xk':S.ttXK=el.getAttribute('data-v')==='academy'?'academy':'etc';break;
+    case 'tt-xk':S.ttXK=(function(v){return v==='academy'||v==='self'?v:'etc';})(el.getAttribute('data-v'));break;
     case 'tt-xadd':{
       var sl2=S.ttSlot,xt=String(S.draft.ttXT||'').trim();if(!sl2)break;
       if(!xt){flash('일정 이름을 적어 주세요.');break;}

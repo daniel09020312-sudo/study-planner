@@ -22,18 +22,18 @@ function crLoad(e){
   var k0=me+'_',k1=me+'_9999';
   var dq=fetch(e.url.replace(/\/+$/,'')+'/rooms/'+e.room+'/d/days.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(k0)+'%22&endAt=%22'+encodeURIComponent(k1)+'%22')
     .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).catch(function(){return get('days');});
-  Promise.all([get('meta/config'),get('meta/room'),get('subjects'),get('events'),get('plans'),get('progress/'+me),dq]).then(function(r){
+  Promise.all([get('meta/config'),get('meta/room'),get('subjects'),get('events'),get('plans'),get('progress/'+me),dq,get('inbox/'+me)]).then(function(r){
     if(!S.cr||S.cr.src!==e)return;
     var cfg=obj(r[0]),ros=arr(cfg.roster).filter(function(m){return m&&m.id;}),who=ros.filter(function(m){return m.id===me;})[0];
     if(!who){S.cr.step='err';S.cr.err='그 방에서 누구였는지 찾지 못했습니다. 그 방에 들어가 이름을 고른 뒤 다시 해 주세요.';render();return;}
     var days={};Object.keys(crObj(r[6])).forEach(function(k){if(k.indexOf(me+'_')===0)days[k]=r[6][k];});
-    S.cr.D={name:String(who.name||''),room:String(obj(r[1]).name||e.name||'공부방'),subjects:crObj(r[2]),events:crObj(r[3]),plans:crObj(r[4]),prog:obj(r[5]),days:days};
+    S.cr.D={name:String(who.name||''),room:String(obj(r[1]).name||e.name||'공부방'),subjects:crObj(r[2]),events:crObj(r[3]),plans:crObj(r[4]),prog:obj(r[5]),days:days,inbox:obj(r[7])};
     S.cr.step='preview';render();
   }).catch(function(){if(S.cr){S.cr.step='err';S.cr.err='그 방 기록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';render();}});
 }
 /* 무엇을 어떻게 쓸지 정한다(미리 보기 숫자와 실제 쓰기가 같은 계산) */
 function crPlan(V,D,opt){
-  var me=V.me,t=today(),W={},n={ev:0,evDup:0,goal:0,goalDup:0,plan:0,blk:0,sch:false,schHad:false,schSrc:false,blkSrc:0,unit:0,chk:0,misc:0,newSubs:[],recDays:0,recMins:0,recGoal:0};
+  var me=V.me,t=today(),W={},gmap={},n={ib:0,ev:0,evDup:0,goal:0,goalDup:0,plan:0,blk:0,sch:false,schHad:false,schSrc:false,blkSrc:0,unit:0,chk:0,misc:0,newSubs:[],recDays:0,recMins:0,recGoal:0};
   var srcSkip=obj(D.prog.skip),byName={},maxOrd=0;
   V.subs.forEach(function(s){byName[s.name.trim()]=s;maxOrd=Math.max(maxOrd,s.order);});
   // 과목 맞추기: 이름이 같은 과목, 없으면(내가 듣던 과목이면) 새로 만든다
@@ -75,12 +75,18 @@ function crPlan(V,D,opt){
         var sid=ms(g.sid),key=g.text+'|'+sid;
         if(seen[key]){n.goalDup++;return;}
         if(d.goals.length>=GMAX)return;
-        seen[key]=1;var y=clone(g);y.id=rid('g');y.sid=sid;
+        seen[key]=1;var y=clone(g);y.id=rid('g');y.sid=sid;gmap[date+'|'+g.id]=date+'|'+y.id;
         if(y.pid){if(pmap[y.pid])y.pid=pmap[y.pid];else{delete y.pid;delete y.part;}}
         d.goals.push(y);added++;n.goal++;
       });
+      if(added&&obj(D.days[k]).ord&&d.goals.length===added)d.ord=1;
       if(added)W['days/'+me+'_'+date]=cleanDay(d);
     });
+    /* 할 일 모음(날짜 없는 할 일): 같은 글·과목은 건너뜀 */
+    var sib=obj(obj(D.inbox).items),tib=clone(obj(V.inbox[me])),tit=tib.items=obj(tib.items),iseen={},ich=false;
+    Object.keys(tit).forEach(function(k){var x=obj(tit[k]);iseen[String(x.t)+'|'+(x.sid||'')]=1;});
+    Object.keys(sib).forEach(function(k){var x=obj(sib[k]);if(!x.t)return;var sid=x.sid?ms(x.sid):'',key=String(x.t)+'|'+sid;if(iseen[key]||Object.keys(tit).length>=IB_MAX)return;iseen[key]=1;var y=clone(x);if(sid)y.sid=sid;else delete y.sid;var nid=rid('i');tit[nid]=y;gmap['ib|'+k]='ib|'+nid;n.ib++;ich=true;});
+    if(ich)W['inbox/'+me]=tib;
   }
   // 내 설정(progress): 시간표, 과목 설정
   var P0=obj(V.progress[me]),P=clone(P0),sp=D.prog,pch=false;
@@ -164,6 +170,11 @@ function crPlan(V,D,opt){
     if(sp.reset&&!P.reset){P.reset=clone(sp.reset);pch=true;}
     if(sp.title&&!P.title){P.title=sp.title;pch=true;}
   }
+  /* 전체 할 일의 '할 것' 묶음 표시와 묶음 이름 */
+  if(opt.goal){
+    var gp=P.gap=obj(clone(P.gap||{}));Object.keys(obj(sp.gap)).forEach(function(k){var nk=gmap[k];if(nk&&gp[nk]==null){gp[nk]=sp.gap[k];pch=true;}});
+    var gn=P.gapn=obj(clone(P.gapn||{}));Object.keys(obj(sp.gapn)).forEach(function(k){if(!gn[k]&&sp.gapn[k]){gn[k]=sp.gapn[k];pch=true;}});
+  }
   if(pch)W['progress/'+me]=P;
   return {W:W,n:n};
 }
@@ -184,7 +195,7 @@ function modalCarry(V){
     var adm=adminId(V)===V.me,pr=crPlan(V,D,{ev:true,goal:true,tt:true,sch:true,prog:true,sub:o.sub,rec:adm}).n;
     b+='<p class="hint" style="margin:0 0 6px"><b>'+esc(D.room)+'</b>의 <b>'+esc(D.name)+'</b> 님 것을 지금 방의 <b>'+esc(V.byId[V.me].name)+'</b> 님에게 복사합니다.</p>';
     b+=one('ev','수행평가와 일정','새로 '+pr.ev+'개'+(pr.evDup?', 이미 있는 '+pr.evDup+'개는 건너뜀':''));
-    b+=one('goal','오늘부터의 할 일','할 일 '+pr.goal+'개, 마감 계획 '+pr.plan+'개'+(pr.goalDup?', 겹치는 '+pr.goalDup+'개는 건너뜀':''));
+    b+=one('goal','오늘부터의 할 일','할 일 '+pr.goal+'개, 할 일 모음 '+pr.ib+'개, 마감 계획 '+pr.plan+'개'+(pr.goalDup?', 겹치는 '+pr.goalDup+'개는 건너뜀':''));
     b+=one('tt','고정 일정(학원 등)',pr.blkSrc?'새로 '+pr.blk+'개'+(pr.blkSrc>pr.blk?', 이미 있는 '+(pr.blkSrc-pr.blk)+'개는 건너뜀':''):'가져올 고정 일정이 없습니다');
     b+=one('sch','학교 시간표',pr.schSrc?(pr.schHad?'지금 내 학교 시간표를 이 방 것으로 바꿉니다':'가져옵니다'):'가져올 학교 시간표가 없습니다');
     b+=one('prog','과목 설정','단원 '+pr.unit+'개, 진도 체크 '+pr.chk+'개, 줄임말·색·안 듣는 과목·하루 목표');
