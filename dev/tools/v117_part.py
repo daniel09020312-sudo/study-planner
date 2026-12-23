@@ -6,7 +6,7 @@ sub("h+=x.in?'<span class=\"pill\">연속 출석", "h+=x.in?'<span class=\"pill 
 sub("'<button class=\"btn small primary\" data-act=\"open\" data-modal=\"reward\">출석하기</button>';", "'<button class=\"btn small primary attp\" data-act=\"open\" data-modal=\"reward\">출석하기</button>';")
 sub("function goTab(nt){\n  if(TABS.indexOf(nt)<0)return;", "function goTab(nt){\n  if(TABS.indexOf(nt)<0)return;\n  if(isSolo()&&SOLO_HIDE.indexOf(nt)>=0)nt='cal';")
 sub("</style>", """html.solo #navs [data-tab="rank"],html.solo #navs [data-tab="play"],html.solo #navs [data-tab="board"],html.solo #navs [data-tab="chat"],html.solo #moreMenu [data-tab="rank"],html.solo #moreMenu [data-tab="play"],html.solo #moreMenu [data-tab="board"]{display:none!important}
-html.solo #c-tg,html.solo #c-cg,html.solo #c-people,html.solo #c-quiet,html.solo #c-flags,html.solo #c-rules,html.solo #c-badges,html.solo .cert:not(.cnow),html.solo .attp,html.solo .solox,html.solo [id^=c-rcmp-],html.solo [id^=c-rpts-],html.solo .pdh .tag,html.solo .pdh [data-act=cert],html.solo #c-past>.hint{display:none!important}
+html.solo #c-tg,html.solo #c-cg,html.solo #c-people,html.solo #c-quiet,html.solo #c-rules,html.solo #c-badges,html.solo .cert:not(.cnow),html.solo .attp,html.solo .solox,html.solo [id^=c-rcmp-],html.solo [id^=c-rpts-],html.solo .pdh .tag,html.solo .pdh [data-act=cert],html.solo #c-past>.hint{display:none!important}
 html.solo .rmore>.stack{display:contents}
 .solosec .seg{margin-top:4px}
 .solosec .hint b{color:var(--ink)}
