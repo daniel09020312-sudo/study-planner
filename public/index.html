@@ -2703,6 +2703,10 @@ html.solo #view-report>.cols.rmore{margin-top:0}}
 .ttg.ttw.n7{--cw:max(90px,calc((100cqw - 46px) / 7))}
 .ttg.ttw .tthc{left:0;z-index:9}
 .ttg.ttw .ttax{z-index:8}
+.tf.tps{opacity:.62;filter:saturate(.5)}
+.tf.tps [data-lv],.tf.tps [data-lvf]{animation:tpsB 1.6s ease-in-out infinite}
+@keyframes tpsB{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tf.tps [data-lv],.tf.tps [data-lvf]{animation:none}}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -3189,7 +3193,7 @@ function subLabel(V,sid){return sid==='etc'?'기타':(V.subName[sid]||'기타');
 function liveOf(V,mid){var L=V.live[mid];return L&&L.start?L:null;}
 var MAXRUN=5*3600000;
 function runStart(L){return +L.run||+L.start||0;}
-function isStale(L){return Date.now()-runStart(L)>MAXRUN;}
+function isStale(L){return (L.ps?Math.min(Date.now(),+L.ps):Date.now())-runStart(L)>MAXRUN;}
 function goalClamp(v,d){v=+v;if(!(v>0))return d==null?60:d;v=Math.round(v*60)/60;return Math.max(1/6,Math.min(300,v));}
 function fmtGoal(m){var t=Math.max(0,Math.round((+m||0)*60)),h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60,r=[];if(h)r.push(h+'시간');if(mm)r.push(mm+'분');if(ss||!r.length)r.push(ss+'초');return r.join(' ');}
 function fmtSec(t){t=Math.max(0,Math.round(+t||0));var h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60,r=[];if(h)r.push(h+'시간');if(mm)r.push(mm+'분');if(ss||!r.length)r.push(ss+'초');return r.join(' ');}
@@ -3202,6 +3206,7 @@ function clampN(v,lo,hi,d){v=Math.round(+v);return v>=lo&&v<=hi?v:d;}
 var RING=565.49,TMODES=[['sw','스톱워치'],['pomo','뽀모도로'],['goal','목표 시간']],POMOS=[[25,5],[50,10]],GOALS=[30,50,60,90,120];
 /* 지금 타이머 상태: 종류, 쉬는 중인지, 남은 시간, 집중한 시간 */
 function lv(L,now){
+  if(L&&L.ps)now=Math.min(now,+L.ps);
   var s=+L.start||now,e=Math.max(0,Math.min(now,runStart(L)+MAXRUN)-s),o={mode:'sw',rest:false,over:false,e:e,focus:e,left:0,frac:0,n:0};
   if(L.mode==='pomo'&&+L.f>0&&+L.b>0){
     var f=L.f*60000,c=f+L.b*60000,k=Math.floor(e/c),w=e-k*c;
@@ -3918,7 +3923,7 @@ function todayCard(V,k){
   st.forEach(function(x,i){if(x.p.id===V.me)pos=i+1;});
   var L=liveOf(V,V.me),h='<section class="card" id="c-now" style="--k:'+k+'"><div class="ct"><h2>'+(isSolo(V)?'오늘 공부':'오늘 점수')+'</h2>'+(isSolo(V)?'':'<button class="btn small" data-act="open" data-modal="score">자세히</button>')+'</div>';
   h+='<div class="daysum solox"><b><span id="myScore" data-v="'+r.total+'">'+r.total+'</span>점</b><span class="hint">이번 주 '+st.length+'명 중 '+pos+'위</span></div>'+studyGoalBar(V,sumMins(dayOf(V,V.me,t).mins)+sumMins(dayOf(V,V.me,t).manual))+'<div class="cert cnow">';
-  if(L){var lo=lv(L,Date.now());h+='<div class="what"><b>'+(lo.rest?'쉬는 중':esc(subLabel(V,L.sid))+' 공부 중')+'</b><span class="hint"><span data-lv="'+esc(V.me)+'">'+lvText(lo)+'</span>'+(lo.mode==='sw'?'':' 남음')+'</span></div><button class="btn small" data-act="timer-stop">끝내기</button>';}
+  if(L){var lo=lv(L,Date.now());h+='<div class="what"><b>'+(lo.ps?'잠깐 멈춤 · '+esc(subLabel(V,L.sid)):lo.rest?'쉬는 중':esc(subLabel(V,L.sid))+' 공부 중')+'</b><span class="hint"><span data-lv="'+esc(V.me)+'">'+lvText(lo)+'</span>'+(lo.mode==='sw'?'':' 남음')+'</span></div><button class="btn small" data-act="timer-stop">끝내기</button>';}
   else h+='<div class="what"><b>오늘 공부 '+fmtMins(r.mins)+'</b><span class="hint">타이머는 공부방에서 켭니다.</span></div><button class="btn small soft" data-act="tab" data-tab="room">공부방 열기</button>';
   return h+'</div></section>';
 }
@@ -4188,6 +4193,31 @@ function ttTouchEnd(){
 }
 document.addEventListener('touchend',ttTouchEnd,{passive:true});
 document.addEventListener('touchcancel',ttTouchEnd,{passive:true});
+
+/* ---------- v123: 타이머 잠깐 멈추기. live.ps=멈춘 시각이면 lv가 그 시각에서 멈춘 값을 보여 주고,
+   다시 시작하면 멈춘 만큼 start·flushed·run·next·last를 뒤로 미룸(pt=멈춘 시간 합계). 2시간 넘게 멈춰 두면 끝내고 기록 ---------- */
+var PAUSE_MAX=+window.__PAUSE_MAX||2*3600000;
+function timerPause(){
+  var V=view(),L=V.me&&liveOf(V,V.me);if(!L||L.ps||!need())return;
+  var n=clone(L);n.ps=Date.now();save('live/'+V.me,n);flash('타이머를 잠깐 멈췄습니다. 다시 시작을 누르면 이어서 잽니다.');
+}
+function timerResume(){
+  var V=view(),L=V.me&&liveOf(V,V.me);if(!L||!L.ps||!need())return;
+  var d=Math.max(0,Date.now()-(+L.ps)),n=clone(L);delete n.ps;
+  ['start','flushed','run','next','last'].forEach(function(k){if(+n[k])n[k]=+n[k]+d;});
+  n.pt=(+n.pt||0)+d;S.myPh=null;save('live/'+V.me,n);
+}
+function pauseTick(V,L,now){
+  if(!L.ps||now-(+L.ps)<PAUSE_MAX)return false;
+  secTail(L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();flash('2시간 넘게 멈춰 둬서 타이머를 끝내고 멈추기 전까지 공부한 시간을 기록했습니다.');render();
+  return true;
+}
+(function(){
+  var lv0=lv;lv=function(L,now){var o=lv0(L,now);if(L&&L.ps)o.ps=true;return o;};
+  var fi0=faceInfo;faceInfo=function(V,L,o){var f=fi0.apply(this,arguments);if(o&&o.ps){f.top='잠깐 멈춤';}return f;};
+  var fh0=faceHtml;faceHtml=function(st,mid,o,f){var h=fh0.apply(this,arguments);return o&&o.ps?h.replace('<div class="tf ','<div class="tf tps '):h;};
+  var ta0=timerActs;timerActs=function(o){var h=ta0.apply(this,arguments),b=o&&o.ps?'<button class="btn xl primary" data-act="timer-resume">다시 시작</button>':'<button class="btn xl soft" data-act="timer-pause">잠깐 멈추기</button>';return h.replace('<div class="tacts">','<div class="tacts">'+b);};
+})();
 
 function ttEnter(){S.ttStart=S.date||today();S.ttPick=null;S.ttScrollY='auto';}
 function ttSelGoal(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return dayOf(V,V.me,sl.d).goals.filter(function(g){return g.id===sl.id;})[0]||null;}
@@ -5289,7 +5319,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1797989796';
+var APP_BUILD='1797991424';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -6565,7 +6595,7 @@ function togetherCard(V,k){
   var h='<section class="card tg" id="c-tg" style="--k:'+k+'"><div class="ct"><h2>같이 공부하기<small>'+(live.length?'지금 '+live.length+'명':'지금 아무도 없음')+'</small></h2>'+(!myL?'<button class="btn small primary" data-act="timer-start">나도 시작</button>':'')+'</div>';
   if(live.length){
     h+='<div class="tglive">';
-    moreCut('tglive',live,10).forEach(function(x){var o=lv(x.L,now);h+='<div class="tgp'+(x.p.me?' me':'')+'">'+av(x.p,'s')+'<span><b>'+esc(x.p.name)+'</b><small>'+(o.rest?'쉬는 중':esc(subLabel(V,x.L.sid)))+' · <span data-lv="'+esc(x.p.id)+'">'+lvText(o)+'</span></small></span></div>';});
+    moreCut('tglive',live,10).forEach(function(x){var o=lv(x.L,now);h+='<div class="tgp'+(x.p.me?' me':'')+'">'+av(x.p,'s')+'<span><b>'+esc(x.p.name)+'</b><small>'+(o.ps?'잠깐 멈춤':o.rest?'쉬는 중':esc(subLabel(V,x.L.sid)))+' · <span data-lv="'+esc(x.p.id)+'">'+lvText(o)+'</span></small></span></div>';});
     h+='</div>'+moreBtn('tglive',live.length);
   }
   var ms=meetList(V);
@@ -10171,7 +10201,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 23일 10:36</p>';
+  b+='<p class="hint appver">앱 버전 12월 23일 11:03</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10552,7 +10582,8 @@ function tick(){
     var L=liveOf(V,V.me);
     if(L){
       var o=memo[V.me]||lv(L,now),pend=Math.floor(o.focus/60000)-credited(L);
-      if(now-runStart(L)>MAXRUN){flagSession(V,L,now);secTail(L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();flash('타이머가 5시간을 넘어 자동으로 끝났습니다.');render();}
+      if(L.ps&&pauseTick(V,L,now)){}
+      else if((L.ps?+L.ps:now)-runStart(L)>MAXRUN){flagSession(V,L,now);secTail(L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();flash('타이머가 5시간을 넘어 자동으로 끝났습니다.');render();}
       else if(o.over){flagSession(V,L,now);secTail(L,now);flushLive(L,now);save('live/'+V.me,null);endFocus();beep();flash('목표한 '+fmtGoal(L.g)+'을 채웠습니다. 공부 시간에 기록했습니다.');askFocusDone();render();}
       else{
         if(S.myPh&&S.myPh.s===+L.start&&S.myPh.rest!==o.rest){beep();flash(o.rest?'집중 '+L.f+'분이 끝났습니다. '+L.b+'분 쉬세요.':'쉬는 시간이 끝났습니다. '+o.n+'번째 집중을 시작합니다.');}
@@ -11550,6 +11581,8 @@ function act(name,el){
       break;
     case 'timer-start':startTimer();break;
     case 'timer-stop':stopTimer();break;
+    case 'timer-pause':timerPause();break;
+    case 'timer-resume':timerResume();break;
     case 'undo':{
       var u=S.undo;if(!u||!need())break;
       S.crRaw=!!(S.crUndo&&u===S.crUndo);try{Object.keys(u).forEach(function(p){queueWrite(p,u[p]);});}finally{S.crRaw=false;}
