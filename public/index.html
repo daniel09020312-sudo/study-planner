@@ -3199,7 +3199,7 @@ function fmtGoal(m){var t=Math.max(0,Math.round((+m||0)*60)),h=Math.floor(t/3600
 function fmtSec(t){t=Math.max(0,Math.round(+t||0));var h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60,r=[];if(h)r.push(h+'시간');if(mm)r.push(mm+'분');if(ss||!r.length)r.push(ss+'초');return r.join(' ');}
 function secTail(L,now){
   var r=Math.floor(lv(L,now).focus/1000)%60;if(!(r>0)||!L.sid)return;
-  editDay(today(),function(d){d.sx=obj(d.sx);var v=(+d.sx[L.sid]||0)+r;if(v>=60){v-=60;d.mins[L.sid]=Math.min(1200,(+d.mins[L.sid]||0)+1);hhAdd(d,L.sid,1);}if(v)d.sx[L.sid]=v;else delete d.sx[L.sid];if(!Object.keys(d.sx).length)delete d.sx;});
+  var tdS=liveDay(L,now),enS=liveWall(L,now).w1;editDay(tdS,function(d){d.sx=obj(d.sx);var v=(+d.sx[L.sid]||0)+r;if(v>=60){v-=60;d.mins[L.sid]=Math.min(1200,(+d.mins[L.sid]||0)+1);hhAddAt(d,L.sid,1,enS);}if(v)d.sx[L.sid]=v;else delete d.sx[L.sid];if(!Object.keys(d.sx).length)delete d.sx;});
 }
 function goalFromDraft(){var m=S.draft.goalM,s=S.draft.goalS;if(m==null&&s==null)return;var g=goalClamp((+(m==null?Math.floor(S.goal):m)||0)+(+(s==null?Math.round(S.goal*60)%60:s)||0)/60,S.goal);S.goal=g;S.goalCustom=true;lsSet('gbb_goal',String(g));delete S.draft.goalM;delete S.draft.goalS;}
 function clampN(v,lo,hi,d){v=Math.round(+v);return v>=lo&&v<=hi?v:d;}
@@ -4218,6 +4218,23 @@ function pauseTick(V,L,now){
   var fh0=faceHtml;faceHtml=function(st,mid,o,f){var h=fh0.apply(this,arguments);return o&&o.ps?h.replace('<div class="tf ','<div class="tf tps '):h;};
   var ta0=timerActs;timerActs=function(o){var h=ta0.apply(this,arguments),b=o&&o.ps?'<button class="btn xl primary" data-act="timer-resume">다시 시작</button>':'<button class="btn xl soft" data-act="timer-pause">잠깐 멈추기</button>';return h.replace('<div class="tacts">','<div class="tacts">'+b);};
 })();
+
+/* ---------- v125: 타이머 분은 실제로 흐른 시각의 날(dayKey)에 적음. 예전에는 적는 순간의 today()에 몰아서 적어,
+   앱이 꺼져 있다가 새벽 5시 뒤에 열리면 전날 밤 시간이 새 날로 들어갔음. 적지 않은 구간 [w0,w1]을 날 경계로 비례해 나눔 ---------- */
+function liveWall(L,now){var w1=Math.min(now,runStart(L)+MAXRUN);if(L.ps)w1=Math.min(w1,+L.ps);var w0=+L.flushed||+L.start||w1;return {w0:Math.min(w0,w1),w1:w1};}
+function liveDay(L,now){return dayKey(liveWall(L,now).w1);}
+function flushParts(L,now,mins){
+  var W=liveWall(L,now),w0=W.w0,w1=W.w1,span=w1-w0,segs=[];
+  if(span<60000)return [{d:dayKey(w1),m:mins,end:w1}];
+  for(var a=w0;a<w1;){var d=dayKey(a),nb=new Date(pd(d).getTime());nb.setDate(nb.getDate()+1);nb.setHours(DAY_H,0,0,0);var b=Math.min(w1,nb.getTime());if(b<=a)b=w1;segs.push({d:d,len:b-a,end:b});a=b;}
+  var out=segs.map(function(s){var x=mins*s.len/span;return {d:s.d,m:Math.floor(x),r:x-Math.floor(x),end:s.end};}),left=mins-out.reduce(function(t,s){return t+s.m;},0);
+  out.slice().sort(function(a,b){return b.r-a.r;}).forEach(function(s){if(left>0){s.m++;left--;}});
+  return out.filter(function(s){return s.m>0;});
+}
+function hhAddAt(d,sid,mins,end){
+  var h=obj(d.hh);d.hh=h;mins=Math.min(Math.round(mins)||0,600);
+  for(var i=mins;i>=1;i--){var k='h'+new Date(end-(i-0.5)*60000).getHours(),o=h[k]=obj(h[k]);o[sid]=(+o[sid]||0)+1;}
+}
 
 function ttEnter(){S.ttStart=S.date||today();S.ttPick=null;S.ttScrollY='auto';}
 function ttSelGoal(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return dayOf(V,V.me,sl.d).goals.filter(function(g){return g.id===sl.id;})[0]||null;}
@@ -5319,7 +5336,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798068069';
+var APP_BUILD='1798068962';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10201,7 +10218,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 24일 08:21</p>';
+  b+='<p class="hint appver">앱 버전 12월 24일 08:36</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10483,7 +10500,7 @@ function lock(on){
 function nextCheck(V){var m=V.checkMin;return Date.now()+Math.round((m*.9+Math.random()*m*.2)*60000);}
 function flushLive(L,now){
   var o=lv(L,now),cm=credited(L),mins=Math.floor(o.focus/60000)-cm,n=clone(L);
-  if(mins>0){editDay(today(),function(d){d.mins[L.sid]=Math.min(1200,(+d.mins[L.sid]||0)+mins);hhAdd(d,L.sid,mins);});cm+=mins;var td0=today();n.cd=obj(n.cd);n.cd[td0]=(+n.cd[td0]||0)+mins;}
+  if(mins>0){n.cd=obj(n.cd);flushParts(L,now,mins).forEach(function(p){editDay(p.d,function(d){d.mins[L.sid]=Math.min(1200,(+d.mins[L.sid]||0)+p.m);hhAddAt(d,L.sid,p.m,p.end);});n.cd[p.d]=(+n.cd[p.d]||0)+p.m;});cm+=mins;}
   n.cm=cm;n.flushed=o.mode==='sw'?+L.start+cm*60000:now;
   return n;
 }
@@ -10498,7 +10515,7 @@ function flagSession(V,L,end){
   if(end-st>=MAXRUN-30000)why.push('cap');
   if(dawnMins(st,end)>=180)why.push('dawn');
   if(!why.length||!canWrite())return;
-  var cd=clone(obj(L.cd)),pend=Math.floor(lv(L,Date.now()).focus/60000)-credited(L),td1=today();if(pend>0)cd[td1]=(+cd[td1]||0)+pend;
+  var cd=clone(obj(L.cd)),pend=Math.floor(lv(L,Date.now()).focus/60000)-credited(L),td1=today();if(pend>0)flushParts(L,Date.now(),pend).forEach(function(p){cd[p.d]=(+cd[p.d]||0)+p.m;});
   save('flags/'+rid('f'),{mid:V.me,sid:L.sid,start:st,end:end,why:why,cd:cd});
 }
 function startTimer(){
