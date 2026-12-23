@@ -5289,7 +5289,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1797982584';
+var APP_BUILD='1797989796';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -8137,6 +8137,30 @@ HID_EXTRA['c:glitch']=['인증 마감 지나서 인증 5번',bmOk(function(b){re
 HID_EXTRA['t:drunk']=['할 일 이름에 \'공부하기 싫다\' 적기',bmOk(function(b){return b.hate>=1;})];
 HID_EXTRA['t:headstand']=['밤 11시 넘어서 출석 3번',bmOk(function(b){return b.lateIn>=3;})];
 ['c:mini02','c:glitch','t:drunk','t:headstand'].forEach(function(k){HID_EXTRA[k].bm=1;});
+/* ---------- v122: 개인용 방 상점은 잉크 없이 모두 열림. 개인용 방에서 못 쓰는 것(이모티콘 팩: 메시지 없음, 칭호 장식: 배지 칭호 없음)은 뺌 ---------- */
+var SOLO_SHOP_OUT=['stk','ttag'];
+function soloShopIn(it){return !!it&&SOLO_SHOP_OUT.indexOf(it.cat)<0;}
+(function(){
+  var own0=shopOwns,shown0=shopShown,shop0=modalShop;
+  shopOwns=function(V,id){if(isSolo(V)){var it=shopItem(id);if(soloShopIn(it))return true;}return own0.apply(this,arguments);};
+  shopShown=function(V,id){if(isSolo(V)&&soloShopIn(shopItem(id)))return true;return shown0.apply(this,arguments);};
+  modalShop=function(V){
+    if(!isSolo(V))return shop0.apply(this,arguments);
+    var cats=SHOP_CATS.filter(function(x){return SOLO_SHOP_OUT.indexOf(x[0])<0;}),ids=cats.map(function(x){return x[0];});
+    var cat=ids.indexOf(S.shopCat)>=0?S.shopCat:'look',items=shopItems().filter(function(x){return x.cat===cat;}),ink={bal:Infinity,unl:true};
+    var b='<p class="hint shsolo">개인용 방이라 잉크 없이 모두 쓸 수 있습니다. 고르면 바로 바뀝니다.</p>';
+    b+='<div class="seg mini shcats" style="--i:'+ids.indexOf(cat)+';--n:'+cats.length+'" role="group" aria-label="상품 종류">'+cats.map(function(x){return '<button data-act="shop-cat" data-v="'+x[0]+'" aria-pressed="'+(cat===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div>';
+    if(cat==='ring')b+='<p class="hint shdeco">내 이름 동그라미에 두르는 테두리입니다.</p>';
+    b+='<div class="shgrid" id="shg-'+cat+'">';
+    items.forEach(function(it){
+      var foc=S.shopFocus===it.id;
+      b+='<div class="shi own'+(foc?' foc':'')+'" id="shi-'+esc(it.id.replace(':','-'))+'">'+shopPrev(it)+'<div class="shn"><b>'+esc(it.name)+'</b><small>'+esc(it.hid?String(it.desc).replace(/^히든 ?/,'')||hidCatName(it.cat):it.desc)+'</small></div><div class="sha">'+shopBtn(V,it,ink)+'</div></div>';
+    });
+    b+='</div><p class="hint" style="margin-top:14px">모양만 바뀌고 기록은 그대로입니다. 고른 모양은 이 기기에 저장됩니다.</p>';
+    return dlg('wide',{id:'shop',t:'상점'},b);
+  };
+})();
+
 var hidExtraMark0=hidExtraMark;hidExtraMark=function(a){hidExtraMark0(a);a.forEach(function(x){if(HID_EXTRA[x.id]&&HID_EXTRA[x.id].bm){x.bm=1;}});};
 var decoHidCard0=decoHidCard;decoHidCard=function(V,it,foc){var h=decoHidCard0(V,it,foc);return it.bm?h.replace('class="shi hid hid2','class="shi hid hid2 bm'):h;};
 try{applyLook();}catch(e){}
@@ -10147,7 +10171,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 23일 08:36</p>';
+  b+='<p class="hint appver">앱 버전 12월 23일 10:36</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
