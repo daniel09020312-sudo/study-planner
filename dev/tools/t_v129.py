@@ -33,7 +33,7 @@ add('2026-12-23','s2','23:00','01:30');click(p,'[data-act="tla-go"]',800)
 d=store(p,'days/m1_2026-12-23')
 check('자정 넘는 시각 150분',d['mins'].get('s2')==270 and d['hh'].get('h23',{}).get('s2')==60 and d['hh'].get('h1',{}).get('s2')==30,d)
 t=p.inner_text('[id^=c-rtl]')
-check('시간대 막대와 직접 시각 함께','23:00 ~ 1:30' in t and '시간대만' in t,t[:400])
+check('시간대 막대와 직접 시각 함께','23:00 ~ 1:30' in t and '흐린 칸' in t,t[:400])
 # 직접 넣은 것 지우기
 k=[k for k,x in store(p,'days/m1_2026-12-24')['tl'].items() if x.get('m')][0]
 sel='[data-act="tl-del"][data-v="2026-12-24|%s"]'%k

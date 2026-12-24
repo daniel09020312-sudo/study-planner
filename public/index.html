@@ -4396,8 +4396,8 @@ function reportTl(V,Wk){
     Object.keys(x.manual).forEach(function(s){man+=+x.manual[s]||0;});
     L.forEach(function(g){if(g.m)msum+=Math.round((+g.b-+g.a)/60000);});
     var ex=function(g){var a=tlMin(d,g.a),b=tlMin(d,g.b);blocks.push({s:g.s,a:a,b:b,t:g,m:!!g.m});lo=Math.min(lo,a);hi=Math.max(hi,b);};
-    if(T.length)T.forEach(ex);
-    else Object.keys(hh).forEach(function(k){var hr=+k.slice(1),o=obj(hh[k]),m0=(hr<DAY_H?hr+24:hr)*60,off=0;Object.keys(o).forEach(function(s){var v=+o[s]||0;if(!v)return;blocks.push({s:s,a:m0+off,b:m0+off+v,ap:1});off+=v;ap=true;});lo=Math.min(lo,m0);hi=Math.max(hi,m0+60);});
+    T.forEach(ex);
+    Object.keys(hh).forEach(function(k){var hr=+k.slice(1),o=obj(hh[k]),m0=(hr<DAY_H?hr+24:hr)*60,off=0;Object.keys(o).forEach(function(s){var v=+o[s]||0;if(!v)return;blocks.push({s:s,a:m0+off,b:m0+off+v,ap:1});off+=v;ap=true;});lo=Math.min(lo,m0);hi=Math.max(hi,m0+60);});
     L.filter(function(g){return g.m;}).forEach(ex);
     rows.push({d:d,bl:blocks,man:Math.max(0,man-msum),ap:ap});
   });
@@ -4412,7 +4412,7 @@ function reportTl(V,Wk){
     h+='<div class="tlr"><div class="tlh"><b>'+lab+'</b>'+(r.d===today()?' <small>오늘</small>':'')+'<span class="tlbtns"><button class="btn ghost tltrim" data-act="tl-addopen" data-v="'+r.d+'">+ 넣기</button>'+(has0?'<button class="btn ghost tltrim" data-act="tl-trim" data-v="'+r.d+'">시간 빼기</button>':'')+'</span></div>';
     if(!r.bl.length){var tm0=Object.keys(tot0.mins).reduce(function(a,s){return a+(+tot0.mins[s]||0);},0);h+='<p class="tle">'+(tm0?'시각 없이 기록된 시간 '+fmtMins(tm0)+(r.man?' (직접 넣은 시간 '+fmtMins(r.man)+' 따로)':''):r.man?'시각 없이 직접 넣은 시간 '+fmtMins(r.man)+'만 있습니다.':'기록 없음')+'</p></div>';return;}
     h+='<div class="tlbar"><span class="tlt">'+ticks+'</span>'+r.bl.map(function(b){var l=(Math.max(b.a,lo)-lo)/span*100,w=Math.max(.6,(Math.min(b.b,hi)-Math.max(b.a,lo))/span*100);return '<em class="'+(b.m?'tlm':'')+'" style="left:'+l.toFixed(2)+'%;width:'+w.toFixed(2)+'%;--c:'+col(b.s)+';background:'+col(b.s)+(b.ap?';opacity:.55':'')+'" title="'+esc(subLabel(V,b.s))+'"></em>';}).join('')+'</div>';
-    if(r.ap)h+='<p class="tle">타이머 시간은 시간대만 기록된 날이라 몇 시쯤 했는지만 보입니다.</p>';
+    if(r.ap)h+='<p class="tle">흐린 칸은 시각까지 기록되기 전(오늘 아침 전)의 타이머 시간이라 몇 시쯤 했는지만 보입니다.</p>';
     var ex=r.bl.filter(function(b){return b.t;});
     if(ex.length){
       h+='<ul class="tll">';
@@ -4461,7 +4461,7 @@ function tlMig(V){
 }
 function tlHhOnly(hh,L){
   var h=clone(obj(hh));
-  L.forEach(function(g){if(+g.m!==2)return;for(var t=+g.b-30000;t>=+g.a;t-=60000){var k='h'+new Date(t).getHours(),o=h[k];if(o&&+o[g.s]>0){o[g.s]--;if(!o[g.s])delete o[g.s];}}});
+  L.forEach(function(g){if(+g.m===1)return;for(var t=+g.b-30000;t>=+g.a;t-=60000){var k='h'+new Date(t).getHours(),o=h[k];if(o&&+o[g.s]>0){o[g.s]--;if(!o[g.s])delete o[g.s];}}});
   return h;
 }
 
@@ -5565,7 +5565,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798075118';
+var APP_BUILD='1798076151';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10463,7 +10463,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 24일 10:18</p>';
+  b+='<p class="hint appver">앱 버전 12월 24일 10:35</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
