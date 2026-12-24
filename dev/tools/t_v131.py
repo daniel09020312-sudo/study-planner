@@ -19,7 +19,7 @@ for tab in ['room','report','cal']:click(p,'[data-act="tab"][data-tab="%s"]'%tab
 b=st();vis=lambda s:round(s['sl']/s['cw'])
 import datetime
 day=lambda s:(datetime.date.fromisoformat(s['from'])+datetime.timedelta(days=vis(s))).isoformat()
-check('돌아와도 같은 날',day(a)==day(b)=='2026-12-26',(a,b))
+check('돌아와도 같은 날',day(a)==day(b)=='2026-12-24',(a,b))
 for i in range(4):
     click(p,'[data-act="tt-nav"][data-d="%d"]'%(1 if i%2==0 else 1),250)
 p.wait_for_timeout(1200)

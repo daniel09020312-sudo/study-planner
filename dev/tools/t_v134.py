@@ -17,7 +17,6 @@ S['days/m1_2026-12-24']={goals:[{id:'gq',text:'정석 09 예제',sid:'s2',ts:600
 S['x/days|m1_2026-12-22']='a'+Math.random();S['x/days|m1_2026-12-24']='a'+Math.random();window.__fire();return 1})()""")
 p.wait_for_timeout(700)
 click(p,'[data-act="cal-mode"][data-id="tt"]',900)
-click(p,'[data-act="tt-nav"][data-d="-1"]',1000)
 check('지난 날 블록도 끌기 가능',ev("!!document.querySelector('#tb-bd-2026-12-22[data-tdrag]')&&!!document.querySelector('#tb-gp[data-tdrag]')"))
 # 지난 날 저녁 끝을 끌어 늘리기
 ev("(()=>{const sc=document.getElementById('ttScroll'),t=document.getElementById('tb-bd-2026-12-22');sc.scrollTop=t.offsetTop-200;return 1})()");p.wait_for_timeout(300)
@@ -32,7 +31,7 @@ p.mouse.move(b['x']+30,b['y']+12);p.mouse.down();p.wait_for_timeout(600);p.mouse
 g=[x for x in st('days/m1_2026-12-22')['goals'] if x['id']=='gp'][0]
 check('지난 날 할 일 시간 옮김(완료는 그대로)',g['ts']>840 and g.get('done') and not g.get('mv'),g)
 close_dlg(p)
-click(p,'[data-act="tt-nav"][data-d="0"]',1000)
+
 # 나눠 넣기
 ev("(()=>{const sc=document.getElementById('ttScroll'),t=document.getElementById('tb-gq');sc.scrollTop=t.offsetTop-150;return 1})()");p.wait_for_timeout(300)
 click(p,'#tb-gq',800)
@@ -63,7 +62,6 @@ p.fill('[data-draft="ttSpA"]','14:00');p.wait_for_timeout(200);click(p,'[data-ac
 check('시작만 적으면 안 넣음',len(st('days/m1_2026-12-22')['goals'])==3)
 p.fill('[data-draft="ttSpA"]','');close_dlg(p)
 check('두 날 위에 칩',ev("!!document.querySelector('#tqc-%s')&&!!document.querySelector('#tqc-%s')"%(n[0]['id'],q[0]['id'])))
-click(p,'[data-act="tt-nav"][data-d="-1"]',1000)
 ev("(document.getElementById('ttScroll').scrollTop=300,1)");p.wait_for_timeout(300);x0=ev("[document.getElementById('ttScroll').scrollLeft,document.getElementById('ttScroll').scrollTop]")
 click(p,'#tqc-'+q[0]['id'],500)
 x1=ev("[document.getElementById('ttScroll').scrollLeft,document.getElementById('ttScroll').scrollTop]")
@@ -72,7 +70,7 @@ r=ev("(()=>{const sc=document.getElementById('ttScroll');sc.scrollTop=0;document
 p.wait_for_timeout(300);p.mouse.click(r[0],r[1]);p.wait_for_timeout(800)
 q2=[x for x in st('days/m1_2026-12-22')['goals'] if x['id']==q[0]['id']][0]
 check('지난 날 칩을 시간표에 놓음',q2.get('ts') is not None,q2)
-click(p,'[data-act="tt-nav"][data-d="0"]',1000);ev("(()=>{const sc=document.getElementById('ttScroll'),t=document.getElementById('tb-gq');sc.scrollTop=t.offsetTop-150;return 1})()");p.wait_for_timeout(300);click(p,'#tb-gq',800)
+ev("(()=>{const sc=document.getElementById('ttScroll'),t=document.getElementById('tb-gq');sc.scrollTop=t.offsetTop-150;return 1})()");p.wait_for_timeout(300);click(p,'#tb-gq',800)
 click(p,'[data-act="tt-spdel"][data-v="2026-12-26|%s"]'%gs[0]['id'],700)
 check('조각 빼기',not [x for x in (st('days/m1_2026-12-26') or {}).get('goals',[]) if x.get('sp')=='gq'])
 check('no errors',not R.errors,R.errors)
