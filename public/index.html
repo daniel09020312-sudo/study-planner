@@ -4150,11 +4150,18 @@ function ttWin(days,n){
   var d=[];for(var i=0;i<m;i++)d.push(addDays(f,i));
   return {d:d,k:S.ttAnK||0};
 }
-function ttColW(sc){var c=sc&&sc.querySelector('.ttcol');return c?c.getBoundingClientRect().width:0;}
+function ttColW(sc){var c=sc&&sc.querySelector('.ttcol');if(!c)return 0;var w=parseFloat(getComputedStyle(c).width)||0;return w||c.getBoundingClientRect().width;}
 function ttXApply(){
-  if(!S.ttXSet)return;var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
-  S.ttXSet=false;var cw=ttColW(sc);if(!cw)return;
+  var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
+  if(!S.ttXSet&&sc.__xok)return;
+  S.ttXSet=false;var cw=ttColW(sc);if(!cw)return;sc.__xok=1;clearTimeout(TTX.fix);TTX.fix=setTimeout(ttXFix,450);
   sc.scrollLeft=Math.round(diffDays(g.getAttribute('data-from'),S.ttStart||today())*cw);sc.__lx=sc.scrollLeft;
+}
+function ttXFix(){
+  var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
+  if(S.drag||(typeof DR!=='undefined'&&DR)||(typeof TTS!=='undefined'&&TTS)||TTX.anim)return;
+  var cw=ttColW(sc);if(!cw)return;var want=Math.round(diffDays(g.getAttribute('data-from'),S.ttStart||today())*cw);
+  if(Math.abs(sc.scrollLeft-want)>2){sc.scrollLeft=want;sc.__lx=sc.scrollLeft;}
 }
 function ttXSync(){
   var sc=document.getElementById('ttScroll'),g=sc&&sc.querySelector('.ttg.ttw');if(!g)return;
@@ -4368,7 +4375,7 @@ function tlaCheck(V){
   return {a:a,b:b,n:Math.round((b-a)/60000),err:''};
 }
 function modalTlAdd(V){
-  var T=S.tla,c=tlaCheck(V),b='<p class="hint">공부한 시각을 직접 넣습니다. 직접 넣은 시간으로 기록되고, 날마다 공부한 시각에 함께 보입니다.</p>';
+  var T=S.tla,c=tlaCheck(V),b='<p class="hint">공부한 시각을 직접 넣습니다. 타이머로 공부한 시간과 똑같이 기록됩니다.</p>';
   b+='<div class="fld"><h3>날짜</h3><p><b>'+trimDL(T.date)+'</b></p></div>';
   b+='<div class="fld"><h3>과목</h3><div class="chips">'+mySubs(V).map(function(s){return chipBtn('tla-set','sid',s.id,subLabel(V,s.id),T.sid===s.id);}).join('')+'</div></div>';
   b+='<div class="fld"><h3>시각</h3><div class="tlarow"><input type="time" data-draft="tlaA" data-live="1" value="'+esc(S.draft.tlaA||'')+'" aria-label="시작 시각"><span>~</span><input type="time" data-draft="tlaB" data-live="1" value="'+esc(S.draft.tlaB||'')+'" aria-label="끝 시각"></div></div>';
@@ -4385,7 +4392,7 @@ function tlaGo(){
 function reportTl(V,Wk){
   var days=Wk.days,rows=[],lo=24*60,hi=0,col=function(s){return s==='etc'?SGRAY:subCol(V,s);};
   days.forEach(function(d){
-    var x=dayOf(V,V.me,d),L=tlList(V,V.me,d),T=L.filter(function(g){return !g.m;}),hh=obj(x.hh),man=0,msum=0,blocks=[],ap=false;
+    var x=dayOf(V,V.me,d),L=tlList(V,V.me,d),T=L.filter(function(g){return !g.m;}),hh=tlHhOnly(x.hh,L),man=0,msum=0,blocks=[],ap=false;
     Object.keys(x.manual).forEach(function(s){man+=+x.manual[s]||0;});
     L.forEach(function(g){if(g.m)msum+=Math.round((+g.b-+g.a)/60000);});
     var ex=function(g){var a=tlMin(d,g.a),b=tlMin(d,g.b);blocks.push({s:g.s,a:a,b:b,t:g,m:!!g.m});lo=Math.min(lo,a);hi=Math.max(hi,b);};
@@ -4416,6 +4423,46 @@ function reportTl(V,Wk){
     h+='</div>';
   });
   return h+'</div></section>';
+}
+
+/* ---------- v130: 시간대에 직접 넣은 시간도 타이머 시간(d.mins, hh)으로 침. 새로 넣는 구간은 {s,a,b,m:2}.
+   v129에서 직접 입력(manual)으로 넣은 구간(m:1)은 이름을 고른 뒤 한 번 mins로 옮김(tlMig) ---------- */
+function tlaGo(){
+  var V=view(),T=S.tla;if(!T||!V.me||!need())return;var c=tlaCheck(V);if(c.err){flash(c.err);return;}
+  var u=snap(['days/'+V.me+'_'+T.date]);
+  editDay(T.date,function(d){d.mins[T.sid]=Math.min(1200,(+d.mins[T.sid]||0)+c.n);hhAddAt(d,T.sid,c.n,c.b);var t=obj(d.tl);t['m'+Math.round(c.a/1000).toString(36)]={s:T.sid,a:c.a,b:c.b,m:2};d.tl=t;});
+  if(S.modal&&S.modal.type==='tladd')closeModal();
+  flash(trimDL(T.date)+' '+subLabel(V,T.sid)+' '+tlHM(c.a)+'~'+tlHM(c.b)+'을 넣었습니다.',u);
+}
+function tlDel(date,k){
+  var V=view();if(!V.me||!need()||date>today())return;
+  var g=obj(dayOf(V,V.me,date).tl)[k];if(!g)return;
+  var sid=g.s,n=Math.max(1,Math.round((+g.b-+g.a)/60000)),u=snap(['days/'+V.me+'_'+date]);
+  editDay(date,function(d){
+    if(+g.m===1){d.manual=obj(d.manual);var mm=Math.max(0,(+d.manual[sid]||0)-n);if(mm)d.manual[sid]=mm;else delete d.manual[sid];}
+    else{var m=Math.max(0,(+d.mins[sid]||0)-n);if(m)d.mins[sid]=m;else delete d.mins[sid];tlHhSub(d,+g.a,+g.b,sid,n);}
+    var t=obj(d.tl);delete t[k];if(Object.keys(t).length)d.tl=t;else delete d.tl;
+  });
+  S.tlDelK=null;flash(trimDL(date)+' '+subLabel(V,sid)+' '+tlHM(g.a)+'~'+tlHM(g.b)+'을 지웠습니다.',u);
+}
+function tlMig(V){
+  if(!V||!V.me||!netFresh())return;var did=S.tlMigDid=S.tlMigDid||{};
+  var pre=V.me+'_';
+  Object.keys(V.days||{}).forEach(function(k){
+    if(k.indexOf(pre)!==0||did[k])return;var t=obj(obj(V.days[k]).tl),ks=Object.keys(t).filter(function(x){return t[x]&&+t[x].m===1;});if(!ks.length)return;did[k]=1;
+    editDay(k.slice(pre.length),function(d){
+      var tt=obj(d.tl);d.manual=obj(d.manual);
+      ks.forEach(function(x){var g=tt[x];if(!g||+g.m!==1)return;var n=Math.max(1,Math.round((+g.b-+g.a)/60000)),sid=g.s;
+        var mm=Math.max(0,(+d.manual[sid]||0)-n);if(mm)d.manual[sid]=mm;else delete d.manual[sid];
+        d.mins[sid]=Math.min(1200,(+d.mins[sid]||0)+n);hhAddAt(d,sid,n,+g.b);g.m=2;});
+      d.tl=tt;
+    });
+  });
+}
+function tlHhOnly(hh,L){
+  var h=clone(obj(hh));
+  L.forEach(function(g){if(+g.m!==2)return;for(var t=+g.b-30000;t>=+g.a;t-=60000){var k='h'+new Date(t).getHours(),o=h[k];if(o&&+o[g.s]>0){o[g.s]--;if(!o[g.s])delete o[g.s];}}});
+  return h;
 }
 
 function ttEnter(){S.ttStart=S.date||today();S.ttPick=null;S.ttScrollY='auto';}
@@ -5518,7 +5565,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798074330';
+var APP_BUILD='1798075118';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10416,7 +10463,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 24일 10:05</p>';
+  b+='<p class="hint appver">앱 버전 12월 24일 10:18</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10592,6 +10639,7 @@ function after(V){
   try{songDock();}catch(e){}
   try{wbSync();}catch(e){}
   try{finRevTick(V);}catch(e){}
+  try{tlMig(V);}catch(e){}
   try{paintMore();pruneOnce(V);eggTick(V);cgTick(V);meetTick(V);pushEnsure(V);}catch(e){}
   if(S.scrollTo&&(S.ready||!S.scrollTo.quiet)){var sa=S.scrollTo;S.scrollTo=null;setTimeout(function(){var se=document.getElementById(sa.id);if(!se||!se.scrollIntoView)return;if(sa.inline){var sc=se.closest('.wkscroll');if(sc&&sc.scrollWidth>sc.clientWidth+2)sc.scrollTo({left:se.offsetLeft-sc.firstElementChild.offsetLeft,behavior:sa.quiet||reduced?'auto':'smooth'});return;}se.scrollIntoView({block:sa.block||'start',behavior:reduced?'auto':'smooth'});},30);}
   if(S.ttScrollY!=null){var tsc=document.getElementById('ttScroll');if(tsc){var tv=S.ttScrollY;S.ttScrollY=null;tsc.scrollTop=tv==='auto'?(+tsc.getAttribute('data-auto')||0):tv;}}

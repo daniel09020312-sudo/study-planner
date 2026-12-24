@@ -1,0 +1,5 @@
+# ---------------------------------------------------------------- v130: 시간대에 직접 넣은 시간도 타이머 시간으로 (src/v130.js)
+sub("try{paintMore();pruneOnce(V);eggTick(V);", "try{tlMig(V);}catch(e){}\n  try{paintMore();pruneOnce(V);eggTick(V);")
+sub("공부한 시각을 직접 넣습니다. 직접 넣은 시간으로 기록되고, 날마다 공부한 시각에 함께 보입니다.", "공부한 시각을 직접 넣습니다. 타이머로 공부한 시간과 똑같이 기록됩니다.")
+sub("function ttEnter(){", open(BASE + '/src/v130.js', encoding='utf-8').read() + "\nfunction ttEnter(){")
+sub("T=L.filter(function(g){return !g.m;}),hh=obj(x.hh)", "T=L.filter(function(g){return !g.m;}),hh=tlHhOnly(x.hh,L)")
