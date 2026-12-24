@@ -1,0 +1,44 @@
+/* ---------- v134: 하나의 할 일을 여러 날·여러 시간에 나눠 넣기. 할 일 시간 창(ttg)의 '나눠 넣기':
+   날짜(오늘~2주) + 시작·끝 -> 그 날에 같은 할 일 조각(새 id, sp=묶음 id(처음 할 일의 id), ts/te)을 더함. 조각은 따로 끝냄.
+   창에 나눠 둔 곳 목록과 빼기(tt-spdel) ---------- */
+function spParts(V,sp){
+  var out=[],pre=V.me+'_';
+  Object.keys(V.days||{}).forEach(function(k){if(k.indexOf(pre)!==0)return;var d=k.slice(pre.length);arr(obj(V.days[k]).goals).forEach(function(g){if(g&&(g.sp===sp||g.id===sp)&&!g.mv)out.push({d:d,g:g});});});
+  return out.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(+a.g.ts||0)-(+b.g.ts||0);});
+}
+function spHtml(V,d,g){
+  if(g.mv)return '';
+  var T=S.ttSp=S.ttSp&&S.ttSp.id===g.id?S.ttSp:{id:g.id,d:addDays(d<today()?today():d,1)<=addDays(today(),13)?addDays(d<today()?today():d,1):today()};
+  var b='<div class="fld"><h3>여러 날에 나눠 넣기<small>같은 할 일을 다른 날·시간에도 놓습니다. 나눈 칸은 따로 끝냄 표시합니다.</small></h3><div class="chips">';
+  for(var i=0;i<14;i++){var x=addDays(today(),i);b+=chipBtn('tt-spd','d',x,(i===0?'오늘 ':'')+trimDL(x),T.d===x);}
+  b+='</div><div class="ttime" style="margin-top:8px"><input type="time" step="600" data-draft="ttSpA" data-live="1" value="'+esc(S.draft.ttSpA||'')+'" aria-label="시작"><span>~</span><input type="time" step="600" data-draft="ttSpB" data-live="1" value="'+esc(S.draft.ttSpB||'')+'" aria-label="끝"></div>';
+  b+='<div class="row" style="margin-top:8px"><button class="btn" data-act="tt-split">이 날에 나눠 넣기</button></div>';
+  var sp=g.sp||g.id,ps=spParts(V,sp);
+  if(ps.length>1){
+    b+='<ul class="sppl">';
+    ps.forEach(function(p){var me=p.d===d&&p.g.id===g.id,can=p.g.id!==sp&&p.d>=today()&&!p.g.done;b+='<li'+(me?' class="on"':'')+'><span>'+trimDL(p.d)+' '+(placed(p.g)?fmtHM(+p.g.ts)+'~'+fmtHM(+p.g.te):'시간 안 정함')+(p.g.done?' · 끝냄':'')+(me?' · 지금 보는 칸':'')+'</span>'+(can?'<button class="btn ghost small" data-act="tt-spdel" data-v="'+p.d+'|'+esc(p.g.id)+'">빼기</button>':'')+'</li>';});
+    b+='</ul>';
+  }
+  return b+'</div>';
+}
+function ttSplit(){
+  var V=view();if(!V.me||!need())return;var g=ttSelGoal(),d0=S.ttSel&&S.ttSel.d,T=S.ttSp;if(!g||!T)return;
+  var d=T.d,a=parseHM(S.draft.ttSpA),e=parseHM(S.draft.ttSpB);
+  if(!d||d<today()){flash('오늘부터의 날을 골라 주세요.');return;}
+  if(a==null||e==null||e<=a){flash('시작과 끝 시간을 적어 주세요. 끝이 시작보다 늦어야 합니다.');return;}
+  if(!canAddTo(V,d)){flash('이 날에는 더할 수 없습니다.');return;}
+  if(dayOf(V,V.me,d).goals.length>=GMAX){flash(shortDate(d)+'에는 할 일이 가득 찼습니다.');return;}
+  var sp=g.sp||g.id,c=clone(g),paths=['days/'+V.me+'_'+d];if(d0!==d)paths.push('days/'+V.me+'_'+d0);
+  var sn=snap(paths);
+  delete c.mv;delete c.done;delete c.doneAt;c.id=rid('g');c.sp=sp;c.ts=a;c.te=Math.min(e,29*60);
+  if(!g.sp)editDay(d0,function(x){x.goals.forEach(function(q){if(q.id===g.id)q.sp=sp;});});
+  editDay(d,function(x){x.goals.push(c);});
+  S.draft.ttSpA='';S.draft.ttSpB='';
+  flash(trimDL(d)+' '+fmtHM(a)+'~'+fmtHM(c.te)+'에 나눠 넣었습니다.',sn);
+}
+function ttSpDel(v){
+  var V=view();if(!V.me||!need())return;var i=v.indexOf('|'),d=v.slice(0,i),id=v.slice(i+1);if(d<today())return;
+  var sn=snap(['days/'+V.me+'_'+d]);
+  editDay(d,function(x){x.goals=x.goals.filter(function(q){return q.id!==id||q.done;});});
+  flash(trimDL(d)+'에 나눠 둔 칸을 뺐습니다.',sn);
+}
