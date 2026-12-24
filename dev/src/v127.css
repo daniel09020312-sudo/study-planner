@@ -1,0 +1,14 @@
+.tlx{display:flex;flex-direction:column;gap:12px}
+.tlr{border-top:1px solid var(--line);padding-top:10px}.tlr:first-child{border-top:0;padding-top:0}
+.tlh{font-size:14px;margin-bottom:6px}.tlh small{color:var(--accent-ink);font-weight:600}
+.tlbar{position:relative;height:22px;border-radius:6px;background:color-mix(in srgb,var(--ink) 6%,transparent);margin:2px 0 18px}
+.tlbar em{position:absolute;top:0;bottom:0;border-radius:4px}
+.tlt i{position:absolute;top:24px;font-style:normal;font-size:11px;color:var(--ink-3);transform:translateX(-50%)}
+.tlt i:first-child{transform:none}
+.tll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.tll li{display:flex;align-items:center;gap:8px;font-size:13px}
+.tll li i{width:10px;height:10px;border-radius:3px;flex:none}
+.tll li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tll li b{font-variant-numeric:tabular-nums;font-weight:600}
+.tll li em{font-style:normal;color:var(--ink-3);min-width:64px;text-align:right}
+.tle{font-size:12px;color:var(--ink-3);margin:4px 0 0}
