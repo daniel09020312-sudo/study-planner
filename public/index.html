@@ -3290,7 +3290,7 @@ function faceHtml0(st,mid,o,f){
   var txt=st==='flip'?'<b class="tt flip'+lg+'"'+(mid?' data-lvf="'+esc(mid)+'"':'')+' data-t="'+esc(f.text)+'">'+flipHtml(f.text)+'</b>':'<b class="tt'+lg+'"'+a+'>'+f.text+'</b>';
   if(st==='analog'){
     var an=anAngles(mid?V0&&V0.live[mid]:null,o,f);
-    return '<div class="tf analog'+cls+'"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="anb" cx="100" cy="100" r="97"/><circle class="anf" cx="100" cy="100" r="88"/><g class="pt">'+AN_TICKS+'</g>'+AN_NUMS+'<g'+pa+' data-k="an"><path class="ans" d="'+piePath(f.pie)+'"/><line class="anm" x1="100" y1="108" x2="100" y2="34" transform="rotate('+an.m+' 100 100)"/><line class="ansec" x1="100" y1="116" x2="100" y2="26" transform="rotate('+an.s+' 100 100)"/></g><circle class="anc" cx="100" cy="100" r="5.5"/><circle class="anc2" cx="100" cy="100" r="2"/></svg><div class="ptx">'+lab+txt+sub+'</div></div>';
+    return '<div class="tf analog'+cls+'"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="anb" cx="100" cy="100" r="97"/><circle class="anf" cx="100" cy="100" r="88"/><g'+pa+' data-k="an"><path class="ans" d="'+piePath(f.pie)+'"/><g class="pt">'+AN_TICKS+'</g>'+AN_NUMS+'<line class="anm" x1="100" y1="108" x2="100" y2="34" transform="rotate('+an.m+' 100 100)"/><line class="ansec" x1="100" y1="116" x2="100" y2="26" transform="rotate('+an.s+' 100 100)"/></g><circle class="anc" cx="100" cy="100" r="5.5"/><circle class="anc2" cx="100" cy="100" r="2"/></svg><div class="ptx">'+lab+txt+sub+'</div></div>';
   }
   if(st==='orbit'){
     var so=f.idle?0:(o.e%60000)/60000;
@@ -5627,7 +5627,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798088183';
+var APP_BUILD='1798108614';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -6260,7 +6260,8 @@ var RING_TICKS=(function(){var t='';for(var i=0;i<60;i++){var a=i*Math.PI/30,b=i
 var AN_TICKS=(function(){var t='';for(var i=0;i<60;i++){var a=i*Math.PI/30,b=i%5===0,r1=b?74:80;t+='<line'+(b?' class="bg"':'')+' x1="'+(100+r1*Math.sin(a)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a)).toFixed(1)+'" x2="'+(100+85*Math.sin(a)).toFixed(1)+'" y2="'+(100-85*Math.cos(a)).toFixed(1)+'"/>';}return t;})();
 var AN_NUMS=(function(){var t='<g class="ann">';for(var i=0;i<12;i++){var a=i*Math.PI/6;t+='<text x="'+(100+62*Math.sin(a)).toFixed(1)+'" y="'+(100-62*Math.cos(a)+4.2).toFixed(1)+'">'+(i*5)+'</text>';}return t+'</g>';})();
 var PIE_NUMS=(function(){var t='<g class="pnn">';[0,15,30,45].forEach(function(n,i){var a=i*Math.PI/2;t+='<text x="'+(100+70*Math.sin(a)).toFixed(1)+'" y="'+(100-70*Math.cos(a)+4).toFixed(1)+'">'+n+'</text>';});return t+'</g>';})();
-function anAngles(L,o,f){var p=f&&f.pie!=null?f.pie:0;return {m:(p*360).toFixed(2),s:f&&f.idle?0:(((o.e||0)/1000)%60*6).toFixed(2)};}
+function anAngles(L,o,f){var p=f&&f.pie!=null?f.pie:0;return {m:(p*360).toFixed(2),s:f&&f.idle?0:faceSec(o)*6};}
+function faceSec(o){return (o.mode==='sw'?Math.floor((o.e||0)/1000):Math.max(0,Math.ceil((o.left||0)/1000)))%60;}
 function anSet(g,L,o){
   var p=lvPie(L,o),a=anAngles(L,o,{pie:p});
   var w=g.querySelector('.ans');if(w)w.setAttribute('d',piePath(p));
@@ -10527,7 +10528,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 24일 13:56</p>';
+  b+='<p class="hint appver">앱 버전 12월 24일 19:36</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -12255,7 +12256,10 @@ document.addEventListener('visibilitychange',function(){
   if(S.modal&&S.modal.type==='focus')lock(true);
   tick();
 });
-setInterval(tick,1000);
+(function(){
+  function go(){var d=1000;try{tick();}finally{try{var L=V0&&V0.me&&V0.live[V0.me];if(L&&L.start&&!L.ps){d=1000-((Date.now()-L.start)%1000+1000)%1000+12;if(d<150)d+=1000;}}catch(e){}setTimeout(go,d);}}
+  setTimeout(go,1000);
+})();
 
 /* ---------- 저장소 연결 ---------- */
 function setAt(tree,path,val){

@@ -496,6 +496,7 @@ exec(open(BASE + '/tools/v135_part.py', encoding='utf-8').read())
 exec(open(BASE + '/tools/v136_part.py', encoding='utf-8').read())
 exec(open(BASE + '/tools/v137_part.py', encoding='utf-8').read())
 exec(open(BASE + '/tools/v138_part.py', encoding='utf-8').read())
+exec(open(BASE + '/tools/v139_part.py', encoding='utf-8').read())
 
 assert "7일 동안" not in s.split("/* ---------- 도전")[1].split("/* ---------- 팝업")[0] or True
 open(BASE + '/study-room-planner.html', 'w', encoding='utf-8').write(s)
