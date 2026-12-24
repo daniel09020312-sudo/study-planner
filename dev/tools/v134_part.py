@@ -4,6 +4,8 @@ sub("tm=fmtHM(it.s)+'~'+fmtHM(it.e),dr=c.ro||c.lk?'':", "tm=fmtHM(it.s)+'~'+fmtH
 sub("(c.ro||c.lk?'':'<i class=\"tbr\"", "(c.lk||(c.ro&&ttLocked())?'':'<i class=\"tbr\"", 2)
 sub("if(col&&(col.classList.contains('ro')||(DR.kind==='f'&&col.getAttribute('data-d')!==DR.d)))col=null;",
     "if(col&&((col.classList.contains('ro')&&col.getAttribute('data-d')!==DR.d)||(DR.kind==='f'&&col.getAttribute('data-d')!==DR.d)))col=null;")
+# 나눠 넣기는 지난 날에도 조각을 더하고 뺌(guardDay 건너뜀)
+sub("function guardDay(path,data){\n", "function guardDay(path,data){\n  if(S.spRaw)return data;\n")
 # 할 일 시간 창: 지난 날도 시간 고치기, 나눠 넣기
 sub("  if(mode!=='view'&&ttLocked())b+='<p class=\"hint ttlkh\">", "  if(ttLocked())b+='<p class=\"hint ttlkh\">")
 sub("  if(mode!=='view'&&!ttLocked()){\n    b+='<div class=\"fld\"><h3>시간</h3>'+ttTimeRow('ttg-time'", "  if(!ttLocked()){\n    b+='<div class=\"fld\"><h3>시간</h3>'+ttTimeRow('ttg-time'")
