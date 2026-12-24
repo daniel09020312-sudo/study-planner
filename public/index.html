@@ -4541,7 +4541,7 @@ function viewTT(V){
   var fillable=0;cols.forEach(function(c){if(!c.ro&&!c.lk&&c.d>=t&&days.indexOf(c.d)>=0)fillable+=c.un.length;});
   h+='<div class="vbody'+(S.vbDir?' side':'')+'" id="vb-tt-'+win.k+'-'+n+'" style="--vd:'+S.vbDir+'"><section class="card ttcard" id="c-tt" style="--k:0">';
   h+='<div class="tttools"><div class="seg mini ttspan" style="--i:'+[1,3,7].indexOf(n)+';--n:3" role="group" aria-label="며칠씩 볼지">'+[[1,'1일'],[3,'3일'],[7,'7일']].map(function(x){return '<button data-act="tt-span" data-v="'+x[0]+'" aria-pressed="'+(n===x[0]?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div><div class="acts"><button class="btn small ttlock" data-act="tt-lock" aria-pressed="'+(ttLocked()?'true':'false')+'" aria-label="시간표 잠금"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0'+(ttLocked()?'v2.5':'')+'"/></svg><span>'+(ttLocked()?'잠김':'잠금')+'</span></button>'+(fillable?'<button class="btn small soft" data-act="tt-fill">빈 시간에 채우기</button>':'')+'<button class="btn small" data-act="open" data-modal="school">학교 시간표</button><button class="btn small" data-act="open" data-modal="ttset">고정 시간표</button></div></div>';
-  if(!T.b.length)h+='<div class="ttnote"><p>학교와 학원 시간을 먼저 넣어 두면 남는 시간에 할 일을 놓을 수 있습니다.</p><button class="btn small primary" data-act="open" data-modal="ttset">고정 시간표 넣기</button></div>';
+  if(0)h+='<div class="ttnote"><p>학교와 학원 시간을 먼저 넣어 두면 남는 시간에 할 일을 놓을 수 있습니다.</p><button class="btn small primary" data-act="open" data-modal="ttset">고정 시간표 넣기</button></div>';
   if(S.ttPick){var pg=dayOf(V,V.me,S.ttPick.d).goals.filter(function(g){return g.id===S.ttPick.id;})[0];
     if(pg)h+='<div class="ttpickbar" role="status" style="--sc:'+goalCol(V,pg)+'"><i></i><span><b>'+esc(cut(pg.text,28))+'</b> 놓을 시간을 누르세요</span><button class="btn small" data-act="tt-pick-x">취소</button></div>';else S.ttPick=null;}
   h+='<div class="ttscroll" id="ttScroll" data-auto="'+Math.round(px(auto))+'"><div class="ttg ttw n'+n+'" data-from="'+win.d[0]+'" style="--n:'+n+';--m:'+win.d.length+';--hh:'+HH+'px">';
@@ -5613,7 +5613,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798077066';
+var APP_BUILD='1798077152';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10511,7 +10511,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 24일 10:51</p>';
+  b+='<p class="hint appver">앱 버전 12월 24일 10:52</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
