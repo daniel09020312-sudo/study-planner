@@ -1,0 +1,6 @@
+# ---------------------------------------------------------------- v129: 시간대에 직접 넣기 (src/v129.js, reportTl·tlSub·tlDel을 다시 정의)
+sub("  if(t==='trim'&&S.trim)return modalTrim(V);", "  if(t==='trim'&&S.trim)return modalTrim(V);\n  if(t==='tladd'&&S.tla)return modalTlAdd(V);")
+sub("    case 'trim-go':trimGo();break;",
+    "    case 'trim-go':trimGo();break;\n    case 'tl-addopen':{var tad=el.getAttribute('data-v');if(tad>today())break;var lsid=(view().subs.filter(function(s){return s.id===S.tlaLast;})[0]||{}).id||'';S.tla={date:tad,sid:lsid};S.draft.tlaA='';S.draft.tlaB='';S.modal={type:'tladd'};S.closing=false;break;}\n    case 'tla-set':if(S.tla){S.tla.sid=el.getAttribute('data-v');S.tlaLast=S.tla.sid;}break;\n    case 'tla-go':tlaGo();break;")
+sub("function ttEnter(){", open(BASE + '/src/v129.js', encoding='utf-8').read() + "\nfunction ttEnter(){")
+sub("</style>", ".tlh .tlbtns{margin-left:auto;display:flex;gap:6px}.tlh .tlbtns .tltrim{margin-left:0}\n.tlbar em.tlm{background:repeating-linear-gradient(135deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 55%,transparent) 5px 10px)!important}\n.tlmk{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:0 4px}\n.tlarow{display:flex;align-items:center;gap:8px}.tlarow input{flex:1;min-width:0}\n</style>")

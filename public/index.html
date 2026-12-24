@@ -2724,6 +2724,10 @@ html.solo #view-report>.cols.rmore{margin-top:0}}
 .tlh{display:flex;align-items:center;gap:6px}.tlh .tltrim{margin-left:auto;min-height:30px;padding:4px 10px;font-size:12px}
 .tll li .tldel{min-height:28px;padding:3px 9px;font-size:12px;flex:none}.tll li .tldel.on{color:var(--bad,#d33);border-color:currentColor}
 .tlt i{white-space:nowrap}.tlt i:last-child:not(:first-child){transform:translateX(-100%)}
+.tlh .tlbtns{margin-left:auto;display:flex;gap:6px}.tlh .tlbtns .tltrim{margin-left:0}
+.tlbar em.tlm{background:repeating-linear-gradient(135deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 55%,transparent) 5px 10px)!important}
+.tlmk{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:0 4px}
+.tlarow{display:flex;align-items:center;gap:8px}.tlarow input{flex:1;min-width:0}
 #c-setup .row input{min-width:0}
 #c-setup .lb{margin-top:0}
 .serr{color:var(--red);margin-top:8px}
@@ -4329,6 +4333,91 @@ function tlDel(date,k){
   S.tlDelK=null;flash(trimDL(date)+' '+subLabel(V,sid)+' '+tlHM(g.a)+'~'+tlHM(g.b)+'을 지웠습니다.',u);
 }
 
+/* ---------- v129: 시간대에 직접 넣기. 리포트 '날마다 공부한 시각'에서 날마다 '+ 넣기'(창 tladd: 과목·시작·끝).
+   직접 넣은 시간은 d.manual에 더하고(점수는 예전 직접 입력과 같은 규칙) d.tl에 {s,a,b,m:1}로 시각을 남김 ---------- */
+function tlSub(d,sid,n){
+  if(!d.tl||!(n>0))return;var t=obj(d.tl),ms=n*60000;
+  Object.keys(t).filter(function(k){return t[k]&&t[k].s===sid&&!t[k].m;}).sort(function(x,y){return +t[y].b-+t[x].b;}).forEach(function(k){
+    if(ms<=0)return;var x=t[k],len=+x.b-+x.a;
+    if(len<=ms+30000){delete t[k];ms-=len;}else{x.b=+x.b-ms;ms=0;}
+  });
+  if(Object.keys(t).length)d.tl=t;else delete d.tl;
+}
+function tlDel(date,k){
+  var V=view();if(!V.me||!need()||date>today())return;
+  var g=obj(dayOf(V,V.me,date).tl)[k];if(!g)return;
+  var sid=g.s,n=Math.max(1,Math.round((+g.b-+g.a)/60000)),u=snap(['days/'+V.me+'_'+date]);
+  editDay(date,function(d){
+    if(g.m){d.manual=obj(d.manual);var mm=Math.max(0,(+d.manual[sid]||0)-n);if(mm)d.manual[sid]=mm;else delete d.manual[sid];}
+    else{var m=Math.max(0,(+d.mins[sid]||0)-n);if(m)d.mins[sid]=m;else delete d.mins[sid];tlHhSub(d,+g.a,+g.b,sid,n);}
+    var t=obj(d.tl);delete t[k];if(Object.keys(t).length)d.tl=t;else delete d.tl;
+  });
+  S.tlDelK=null;flash(trimDL(date)+' '+subLabel(V,sid)+' '+tlHM(g.a)+'~'+tlHM(g.b)+'을 지웠습니다.',u);
+}
+function tlAt(date,v){var m=/^(\d{1,2}):(\d{2})$/.exec(v||'');if(!m)return 0;var x=pd(date);x.setHours(+m[1],+m[2],0,0);if(+m[1]<DAY_H)x.setDate(x.getDate()+1);return x.getTime();}
+function tlaCheck(V){
+  var T=S.tla;if(!T)return {err:''};
+  var a=tlAt(T.date,S.draft.tlaA),b=tlAt(T.date,S.draft.tlaB);
+  if(!T.sid)return {err:'과목을 골라 주세요.'};
+  if(!a||!b)return {err:'시작과 끝 시각을 적어 주세요.'};
+  if(b<=a)return {err:'끝 시각이 시작보다 늦어야 합니다. (하루는 새벽 5시까지입니다.)'};
+  if(b-a>600*60000)return {err:'한 번에 10시간까지 넣을 수 있습니다.'};
+  if(b>Date.now()+60000)return {err:'아직 오지 않은 시각은 넣을 수 없습니다.'};
+  var hit=tlList(V,V.me,T.date).filter(function(g){return +g.a<b&&+g.b>a;})[0];
+  if(hit)return {err:'이미 기록된 '+subLabel(V,hit.s)+' '+tlHM(hit.a)+'~'+tlHM(hit.b)+'과 겹칩니다.'};
+  return {a:a,b:b,n:Math.round((b-a)/60000),err:''};
+}
+function modalTlAdd(V){
+  var T=S.tla,c=tlaCheck(V),b='<p class="hint">공부한 시각을 직접 넣습니다. 직접 넣은 시간으로 기록되고, 날마다 공부한 시각에 함께 보입니다.</p>';
+  b+='<div class="fld"><h3>날짜</h3><p><b>'+trimDL(T.date)+'</b></p></div>';
+  b+='<div class="fld"><h3>과목</h3><div class="chips">'+mySubs(V).map(function(s){return chipBtn('tla-set','sid',s.id,subLabel(V,s.id),T.sid===s.id);}).join('')+'</div></div>';
+  b+='<div class="fld"><h3>시각</h3><div class="tlarow"><input type="time" data-draft="tlaA" data-live="1" value="'+esc(S.draft.tlaA||'')+'" aria-label="시작 시각"><span>~</span><input type="time" data-draft="tlaB" data-live="1" value="'+esc(S.draft.tlaB||'')+'" aria-label="끝 시각"></div></div>';
+  b+='<p class="hint">'+(c.err?esc(c.err):esc(subLabel(V,T.sid))+' '+tlHM(c.a)+' ~ '+tlHM(c.b)+' <b>'+fmtMins(c.n)+'</b>')+'</p>';
+  return dlg('wide',{id:'tladd',t:'공부한 시각 넣기'},b,'<span class="hint">새벽 0~5시는 이 날 밤으로 칩니다.</span><div class="df"><button class="btn primary" data-act="tla-go"'+(c.err?' disabled':'')+'>넣기</button></div>');
+}
+function tlaGo(){
+  var V=view(),T=S.tla;if(!T||!V.me||!need())return;var c=tlaCheck(V);if(c.err){flash(c.err);return;}
+  var u=snap(['days/'+V.me+'_'+T.date]);
+  editDay(T.date,function(d){d.manual=obj(d.manual);d.manual[T.sid]=Math.min(1200,(+d.manual[T.sid]||0)+c.n);var t=obj(d.tl);t['m'+Math.round(c.a/1000).toString(36)]={s:T.sid,a:c.a,b:c.b,m:1};d.tl=t;});
+  if(S.modal&&S.modal.type==='tladd')closeModal();
+  flash(trimDL(T.date)+' '+subLabel(V,T.sid)+' '+tlHM(c.a)+'~'+tlHM(c.b)+'을 넣었습니다.',u);
+}
+function reportTl(V,Wk){
+  var days=Wk.days,rows=[],lo=24*60,hi=0,col=function(s){return s==='etc'?SGRAY:subCol(V,s);};
+  days.forEach(function(d){
+    var x=dayOf(V,V.me,d),L=tlList(V,V.me,d),T=L.filter(function(g){return !g.m;}),hh=obj(x.hh),man=0,msum=0,blocks=[],ap=false;
+    Object.keys(x.manual).forEach(function(s){man+=+x.manual[s]||0;});
+    L.forEach(function(g){if(g.m)msum+=Math.round((+g.b-+g.a)/60000);});
+    var ex=function(g){var a=tlMin(d,g.a),b=tlMin(d,g.b);blocks.push({s:g.s,a:a,b:b,t:g,m:!!g.m});lo=Math.min(lo,a);hi=Math.max(hi,b);};
+    if(T.length)T.forEach(ex);
+    else Object.keys(hh).forEach(function(k){var hr=+k.slice(1),o=obj(hh[k]),m0=(hr<DAY_H?hr+24:hr)*60,off=0;Object.keys(o).forEach(function(s){var v=+o[s]||0;if(!v)return;blocks.push({s:s,a:m0+off,b:m0+off+v,ap:1});off+=v;ap=true;});lo=Math.min(lo,m0);hi=Math.max(hi,m0+60);});
+    L.filter(function(g){return g.m;}).forEach(ex);
+    rows.push({d:d,bl:blocks,man:Math.max(0,man-msum),ap:ap});
+  });
+  var h='<section class="card" id="c-rtl-'+S.repWeek+'" style="--k:5"><div class="ct"><h2>날마다 공부한 시각</h2><small>타이머·직접 넣은 시각</small></div>';
+  if(hi<=lo){lo=DAY_H*60;hi=(DAY_H+24)*60;}
+  lo=Math.max(DAY_H*60,Math.floor(lo/60)*60);hi=Math.min((DAY_H+24)*60,Math.ceil(hi/60)*60);if(hi-lo<180)hi=Math.min((DAY_H+24)*60,lo+180);
+  var span=hi-lo,ticks='';for(var m=lo;m<=hi;m+=60){var hr=(m/60)%24;if((m-lo)%(span>720?180:120)===0)ticks+='<i style="left:'+((m-lo)/span*100).toFixed(2)+'%">'+hr+'시</i>';}
+  h+='<div class="tlx">';
+  rows.forEach(function(r){
+    if(r.d>today())return;
+    var dd=pd(r.d),lab=(dd.getMonth()+1)+'/'+dd.getDate()+' '+DOW[dd.getDay()],tot0=dayOf(V,V.me,r.d),has0=Object.keys(tot0.mins).some(function(s){return +tot0.mins[s]>0;});
+    h+='<div class="tlr"><div class="tlh"><b>'+lab+'</b>'+(r.d===today()?' <small>오늘</small>':'')+'<span class="tlbtns"><button class="btn ghost tltrim" data-act="tl-addopen" data-v="'+r.d+'">+ 넣기</button>'+(has0?'<button class="btn ghost tltrim" data-act="tl-trim" data-v="'+r.d+'">시간 빼기</button>':'')+'</span></div>';
+    if(!r.bl.length){var tm0=Object.keys(tot0.mins).reduce(function(a,s){return a+(+tot0.mins[s]||0);},0);h+='<p class="tle">'+(tm0?'시각 없이 기록된 시간 '+fmtMins(tm0)+(r.man?' (직접 넣은 시간 '+fmtMins(r.man)+' 따로)':''):r.man?'시각 없이 직접 넣은 시간 '+fmtMins(r.man)+'만 있습니다.':'기록 없음')+'</p></div>';return;}
+    h+='<div class="tlbar"><span class="tlt">'+ticks+'</span>'+r.bl.map(function(b){var l=(Math.max(b.a,lo)-lo)/span*100,w=Math.max(.6,(Math.min(b.b,hi)-Math.max(b.a,lo))/span*100);return '<em class="'+(b.m?'tlm':'')+'" style="left:'+l.toFixed(2)+'%;width:'+w.toFixed(2)+'%;--c:'+col(b.s)+';background:'+col(b.s)+(b.ap?';opacity:.55':'')+'" title="'+esc(subLabel(V,b.s))+'"></em>';}).join('')+'</div>';
+    if(r.ap)h+='<p class="tle">타이머 시간은 시간대만 기록된 날이라 몇 시쯤 했는지만 보입니다.</p>';
+    var ex=r.bl.filter(function(b){return b.t;});
+    if(ex.length){
+      h+='<ul class="tll">';
+      ex.forEach(function(b){var kk=r.d+'|'+b.t.k,on=S.tlDelK===kk;h+='<li><i style="background:'+col(b.s)+'"></i><span>'+esc(subLabel(V,b.s))+(b.m?' <small class="tlmk">직접</small>':'')+'</span><b>'+tlHM(b.t.a)+' ~ '+tlHM(b.t.b)+'</b><em>'+fmtMins(Math.round((+b.t.b-+b.t.a)/60000))+'</em><button class="btn ghost tldel'+(on?' on':'')+'" data-act="tl-del" data-v="'+esc(kk)+'">'+(on?'정말 지우기':'지우기')+'</button></li>';});
+      h+='</ul>';
+    }
+    if(r.man)h+='<p class="tle">시각 없이 직접 넣은 시간 '+fmtMins(r.man)+'은 막대에서 빠졌습니다.</p>';
+    h+='</div>';
+  });
+  return h+'</div></section>';
+}
+
 function ttEnter(){S.ttStart=S.date||today();S.ttPick=null;S.ttScrollY='auto';}
 function ttSelGoal(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return dayOf(V,V.me,sl.d).goals.filter(function(g){return g.id===sl.id;})[0]||null;}
 function ttSelFixed(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return fixedOn(V,sl.d,true).filter(function(b){return b.id===sl.id;})[0]||null;}
@@ -5429,7 +5518,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798073973';
+var APP_BUILD='1798074330';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10327,7 +10416,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 24일 09:59</p>';
+  b+='<p class="hint appver">앱 버전 12월 24일 10:05</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -10374,6 +10463,7 @@ function modalHtml(V){
   if(t==='songadm')return modalSongAdm(V);
   if(t==='h18')return modalH18(V);
   if(t==='trim'&&S.trim)return modalTrim(V);
+  if(t==='tladd'&&S.tla)return modalTlAdd(V);
   if(t==='shop')return modalShop(V);
   if(t==='inbox'&&S.ib)return modalInbox(V);
   if(t==='pic'){var p=S.pics[S.modal.id];return '<div class="scrim" data-act="modal-close"></div><div class="dialog pic" id="dlg-pic" role="dialog" aria-modal="true" aria-label="사진 크게 보기" tabindex="-1">'+(typeof p==='string'&&p.indexOf('data:image/')===0?'<img src="'+esc(p)+'" alt="첨부한 사진">':'')+'<div class="df" style="justify-content:center;margin-top:12px"><button class="btn" data-act="modal-close">닫기</button></div></div>';}
@@ -11402,6 +11492,9 @@ function act(name,el){
       break;
     }
     case 'trim-go':trimGo();break;
+    case 'tl-addopen':{var tad=el.getAttribute('data-v');if(tad>today())break;var lsid=(view().subs.filter(function(s){return s.id===S.tlaLast;})[0]||{}).id||'';S.tla={date:tad,sid:lsid};S.draft.tlaA='';S.draft.tlaB='';S.modal={type:'tladd'};S.closing=false;break;}
+    case 'tla-set':if(S.tla){S.tla.sid=el.getAttribute('data-v');S.tlaLast=S.tla.sid;}break;
+    case 'tla-go':tlaGo();break;
     case 'tl-del':{var tdv=el.getAttribute('data-v');if(S.tlDelK===tdv){var tdi=tdv.indexOf('|');tlDel(tdv.slice(0,tdi),tdv.slice(tdi+1));}else S.tlDelK=tdv;break;}
     case 'tl-trim':{var ttd=el.getAttribute('data-v');if(ttd>today())break;S.trim={stop:false,date:ttd,sid:'',n:30,any:1};S.draft.trimN='';S.draft.trimAt='';S.modal={type:'trim'};S.closing=false;break;}
     case 'egg-x':eggClose();break;
