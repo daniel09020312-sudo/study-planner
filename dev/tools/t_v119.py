@@ -25,8 +25,9 @@ ev("(()=>{const sc=document.getElementById('ttScroll'),t=document.querySelector(
 r=p.locator(sb).bounding_box()
 x,y=r['x']+r['width']*0.7,r['y']+r['height']*0.85
 hit=p.evaluate("([x,y])=>{const e=document.elementFromPoint(x,y);return e.id||e.className}",[x,y])
-check('빈 곳은 시간 칸이 받음',hit=='tc-'+T,hit)
+check('빈 곳도 자습 칸이 받음(v140)',hit==sb[1:],hit)
 p.evaluate("([x,y])=>{const e=document.elementFromPoint(x,y);e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y}));}",[x,y]);p.wait_for_timeout(600)
+click(p,'[data-act="ttf-slot"]',600)
 check('할 일 고르는 창',ev("!!document.querySelector('[data-act=\"tt-put\"][data-id=\"gy\"]')"))
 click(p,'[data-act="tt-put"][data-id="gy"]',800)
 g=[x for x in store('days/m1_'+T)['goals'] if x['id']=='gy'][0]
