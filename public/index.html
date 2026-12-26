@@ -4129,7 +4129,7 @@ function fixedOn(V,d,all){
     var o=obj(ov[b.id]);if(o.off&&!all)return;
     out.push({id:b.id,k:TTK[b.k]?b.k:'etc',t:String(b.t||''),sid:b.sid||'',sids:b.sids||'',s:o.s!=null?+o.s:+b.s,e:o.e!=null?+o.e:+b.e,bs:+b.s,be:+b.e,moved:o.s!=null,off:!!o.off,tpl:true,dw:String(b.d||'')});
   });
-  arr(T.x[d]).forEach(function(b){if(b&&b.id)out.push({id:b.id,k:TTK[b.k]?b.k:'etc',t:String(b.t||''),sid:b.sid||'',s:+b.s,e:+b.e,one:true});});
+  arr(T.x[d]).forEach(function(b){if(b&&b.id)out.push({id:b.id,k:TTK[b.k]?b.k:'etc',t:String(b.t||''),sid:b.sid||'',sids:b.sids||'',s:+b.s,e:+b.e,one:true});});
   return out.filter(function(b){return b.e>b.s;});
 }
 function ttLanes(items){
@@ -4526,6 +4526,40 @@ function songDel(id){
   if(V.me&&obj(obj(V.progress[V.me]).now).id===id)editProg(function(p){delete p.now;});
   save('songs/'+id,null);flash('노동요 '+cut(x.title,20)+' 지웠습니다.',sn);
 }
+/* v141: 고정 일정(학원·자습·기타) 하나를 다른 날에 복사. 창의 날짜 칩을 누르면 같은 시간에 '이 날만 일정'(tt.x, cp=원래 일정 id)으로,
+   다시 누르면 그 복사본을 뺌. '이 날에 하나 더'는 바로 뒤 시간에. */
+function cpRaw(V,d,id){return arr(obj(obj(obj(V.progress[V.me]).tt).x)[d]).filter(function(b){return b&&b.id===id;})[0]||null;}
+function cpRoot(V,d,x){return x.one?(obj(cpRaw(V,d,x.id)).cp||x.id):x.id;}
+function cpOn(V,d,x,root){
+  var r={mine:null,same:false};
+  fixedOn(V,d).forEach(function(b){
+    if(b.k!==x.k||b.t!==x.t||b.s!==x.s||b.e!==x.e)return;
+    var w=b.one?obj(cpRaw(V,d,b.id)):{};if(w.cp===root)r.mine=b.id;else r.same=true;
+  });
+  return r;
+}
+function cpHtml(V,d,x){
+  if(x.k==='school'||x.off||ttLocked())return '';
+  var root=cpRoot(V,d,x),b='<div class="fld" id="ttcp"><h3>다른 날에 복사<small>누르면 '+fmtHM(x.s)+'~'+fmtHM(x.e)+'에 하나 더 놓입니다. 다시 누르면 빠집니다.</small></h3><div class="chips">';
+  for(var i=-7;i<21;i++){var y=addDays(today(),i);if(y===d)continue;var o=cpOn(V,y,x,root),on=!!(o.mine||o.same);b+='<button class="chip" data-act="ttf-cp" data-v="'+y+'" aria-pressed="'+(on?'true':'false')+'">'+(i===0?'오늘 ':'')+trimDL(y)+(o.same&&!o.mine?' 있음':'')+'</button>';}
+  return b+'</div><div class="row" style="margin-top:10px"><button class="btn small" data-act="ttf-cp" data-v="'+d+'">이 날에 하나 더</button></div></div>';
+}
+function cpGo(to){
+  var V=view(),x=ttSelFixed(),d=S.ttSel&&S.ttSel.d;if(!x||!d||!to||x.k==='school'||ttLocked())return;if(!need())return;
+  var root=cpRoot(V,d,x),sn=snap(['progress/'+V.me]),day=shortDate(to)+' '+DOW[pd(to).getDay()]+'요일',nm=x.t||TTK[x.k],s=x.s,e=x.e;
+  if(to!==d){
+    var o=cpOn(V,to,x,root);
+    if(o.mine){editTT(function(T){T.x[to]=arr(T.x[to]).filter(function(b){return b.id!==o.mine;});});flash(day+'에 복사한 '+jos(nm,'을','를')+' 뺐습니다.',sn);return;}
+    if(o.same){flash(day+' 같은 시간에 이미 있습니다.');return;}
+  }else{
+    var len=e-s;if(e+len<=29*60){s=e;e=s+len;}else if(s-len>=5*60){e=s;s=e-len;}
+  }
+  editTT(function(T){
+    var n={id:rid('x'),k:x.k,t:x.t,s:s,e:e,cp:root};if(x.sid)n.sid=x.sid;if(x.sids)n.sids=x.sids;
+    T.x[to]=arr(T.x[to]).concat([n]);
+  });
+  flash(jos(nm,'을','를')+' '+day+' '+fmtHM(s)+'~'+fmtHM(e)+'에 복사했습니다.',sn);
+}
 function ttEnter(){var t=today(),d=S.date||t,k=diffDays(t,d);S.ttStart=ttDef(ttSpan()===7&&k>=-2&&k<=4?t:d);S.ttPick=null;S.ttScrollY='auto';}
 function ttSelGoal(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return dayOf(V,V.me,sl.d).goals.filter(function(g){return g.id===sl.id;})[0]||null;}
 function ttSelFixed(){var sl=S.ttSel,V=view();if(!sl||!V.me)return null;return fixedOn(V,sl.d,true).filter(function(b){return b.id===sl.id;})[0]||null;}
@@ -4701,6 +4735,7 @@ function modalTTF(V){
   if(x.off)b+='<p class="hint" style="margin-top:12px">이 날은 빼 두었습니다.</p>';
   else b+='<div class="fld"><h3>'+esc(shortDate(d)+' '+DOW[pd(d).getDay()]+'요일')+' 시간'+(x.tpl?'<small>여기서 바꾸면 이 날만 바뀝니다</small>':'')+'</h3>'+ttTimeRow('ttf-time',x.s,x.e,ro,'ttf|'+d+'|'+x.id)+'</div>'+(ttLocked()?'<p class="hint ttlkh">시간표가 잠겨 있어 시간을 바꿀 수 없습니다. 시간표 위의 잠김을 누르면 풀립니다.</p>':'');
   if(x.k==='self'&&!x.off&&!ro&&S.ttSel.m!=null)b+='<div class="row" style="margin-top:12px"><button class="btn" data-act="ttf-slot">'+fmtHM(S.ttSel.m)+'에 할 일 넣기</button></div>';
+  b+=cpHtml(V,d,x);
   if(x.k==='school'){var sl0=schLine(V,d);b+='<div class="fld"><h3>이 날 교시</h3>'+(sl0?'<div class="schline">'+sl0+'</div>':'<p class="hint">학교 시간표를 넣으면 교시별 과목이 여기에 보입니다.</p>')+'</div>';}
   var f=ro?(x.k==='school'?'<div class="df"><button class="btn" data-act="open" data-modal="school">학교 시간표</button></div>':''):'<div class="df">'+(x.k==='school'?'<button class="btn" data-act="open" data-modal="school">학교 시간표</button>':'')+(x.moved?'<button class="btn" data-act="ttf-reset">원래 시간으로</button>':'')+(x.off?'':'<button class="btn" data-act="ttf-off">'+(x.one?'지우기':'이 날만 빼기')+'</button>')+(x.tpl?'<button class="btn primary" data-act="ttf-edit">매주 시간표 고치기</button>':'')+'</div>';
   return dlg('',{id:'ttf',t:'고정 일정'},b,f);
@@ -5642,7 +5677,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- 처음 화면 ---------- */
 // 앱이 준비되면 알린다. 그림이 아직이면 다 그린 뒤에 열리고, 그림이 먼저 끝났으면 바로 열린다
-var APP_BUILD='1798268855';
+var APP_BUILD='1798269157';
 function splashDone(){
   var sp=document.getElementById('splash'),st=window.__sp;if(!sp||sp.getAttribute('data-out'))return;
   sp.setAttribute('data-out','1');
@@ -10543,7 +10578,7 @@ function modalSettings(V){
   [[22,'밤 10시'],[23,'밤 11시'],[24,'자정'],[25,'다음 날 새벽 1시'],[26,'다음 날 새벽 2시'],[27,'다음 날 새벽 3시'],[28,'다음 날 새벽 4시'],[29,'다음 날 새벽 5시']].forEach(function(o){b+='<option value="'+o[0]+'"'+(V.certHour===o[0]?' selected':'')+'>'+o[1]+'</option>';});
   b+='</select>';
   b+='</div>'+spSec()+pokeSec()+noticeSec(V)+periodSec(V)+'<div class="sec"><h3>사용법</h3><div class="row"><button class="btn small" data-act="open" data-modal="help">사용법 보기</button></div></div><div class="sec"><h3>키보드 단축키<small>키보드를 연결했을 때</small></h3><ul class="kbd">'+[['1 ~ 8','달력부터 메시지까지 화면 이동'],['N','할 일 추가'],['D','마감 있는 할 일 추가'],['L','달력, 할 일, 시간표 차례로 바꿔 보기'],['T','타이머 켜기, 끄기'],['F','타이머 크게 보기'],['Esc','창 닫기']].map(function(x){return '<li><kbd>'+x[0]+'</kbd><span>'+x[1]+'</span></li>';}).join('')+'</ul></div><div class="sec"><h3>저장 위치</h3><p class="hint">'+esc(S.net?({claude:'Claude 공유 저장소에 연결되어 있습니다. Claude에 로그인한 참여 인원끼리 실시간으로 같이 봅니다.',firebase:'공유 저장소에 연결되어 있습니다. 참여 코드로 들어온 사람 모두가 실시간으로 같이 봅니다.',local:'지금은 이 기기에만 저장됩니다. 다른 사람과 같이 보려면 공유 저장소 연결이 필요합니다.'}[S.net.mode]):'연결 중입니다.')+'</p>'+(S.net&&S.net.mode==='firebase'&&S.remote?'<div class="row" style="margin-top:10px"><button class="btn small" data-act="import-pick">기록 가져오기</button><button class="btn small" data-act="export-data">기록 파일로 저장</button><button class="del" data-act="setup-reset">'+(S.confirm==='disc'?'한 번 더 누르면 이 방에서 나갑니다':'이 기기에서 이 방 나가기')+'</button></div><p class="hint" style="margin-top:8px">'+esc(S.importMsg||'친구와 내 다른 기기는 위의 친구 초대하기로 들어옵니다. 기록 가져오기는 처음 연결한 뒤 한 번만 하면 됩니다.')+'</p>':'')+'</div>';
-  b+='<p class="hint appver">앱 버전 12월 26일 16:07</p>';
+  b+='<p class="hint appver">앱 버전 12월 26일 16:12</p>';
   return dlg('wide',{id:'settings',t:'설정'},b);
 }
 function modalCheck(V){
@@ -11426,6 +11461,7 @@ function act(name,el){
     case 'tt-open':{var tk=el.getAttribute('data-k'),tbc=el.classList.contains('ttbg')?el.closest('.ttcol'):null,tbm=tbc?ttSlotMin(tbc):null;
       if(tbc&&S.ttPick&&!ttLocked()&&(!tbc.classList.contains('ro')||S.ttPick.d===tbc.getAttribute('data-d'))){var pk2=S.ttPick;S.ttPick=null;ttCommit('q',pk2.d,pk2.id,tbm,tbm+60,tbc.getAttribute('data-d'));return;}
       S.ttSel={k:tk,d:el.getAttribute('data-d'),id:id,m:tbc&&!tbc.classList.contains('ro')?tbm:null};S.ttPick=null;openModal(tk==='f'?'ttf':'ttg',null);return;}
+    case 'ttf-cp':cpGo(el.getAttribute('data-v'));break;
     case 'ttf-slot':{if(!S.ttSel||S.ttSel.m==null||ttLocked())break;S.ttSlot={d:S.ttSel.d,m:S.ttSel.m};S.draft.ttXT='';S.ttXDur=60;S.ttXK='etc';openModal('ttslot',null);return;}
     case 'tt-put':{var sl=S.ttSlot;if(!sl)break;closeModal();ttCommit('q',sl.d,id,sl.m,Math.min(sl.m+60,29*60),sl.d);return;}
     case 'tt-xdur':S.ttXDur=+el.getAttribute('data-m')||60;break;
